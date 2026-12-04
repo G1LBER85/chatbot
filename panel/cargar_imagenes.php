@@ -284,7 +284,9 @@ $alumnos = $conn->query("
     <div class="modal-camara-overlay" id="modalCamara">
       <div class="modal-camara-caja">
         <div class="modal-camara-titulo" id="modalCamaraNombre"></div>
-        <video id="videoStream" autoplay playsinline></video>
+        <select id="selectCamara" onchange="cambiarCamara(this.value)"
+        style="width:100%; padding:8px; border-radius:6px; font-size:14px;"></select>
+        <video id="videoStream" autoplay playsinline style="transform: scaleX(-1);"></video>
         <canvas id="canvasCaptura"></canvas>
         <div class="camara-botones">
           <button class="btn-capturar" onclick="capturarFoto()">📸 Capturar</button>
@@ -340,21 +342,58 @@ $alumnos = $conn->query("
         enviarFoto(alumnoIdActual);
       }
 
+      function iniciarCamara(deviceId) {
+        if (streamActual) {
+          streamActual.getTracks().forEach(function(t) { t.stop(); });
+        }
+        const video = deviceId ? { deviceId: { exact: deviceId } } : true;
+
+        return navigator.mediaDevices.getUserMedia({ video: video })
+          .then(function(stream) {
+            streamActual = stream;
+            document.getElementById('videoStream').srcObject = stream;
+          });
+      }
+
+      function llenarListaCamaras() {
+        const lista = document.getElementById('selectCamara');
+
+        return navigator.mediaDevices.enumerateDevices().then(function(dispositivos) {
+          lista.innerHTML = '';
+          dispositivos
+            .filter(function(d) { return d.kind === 'videoinput'; })
+            .forEach(function(c, i) {
+              const op = document.createElement('option');
+              op.value = c.deviceId;
+              op.textContent = c.label || ('Cámara ' + (i + 1));
+              lista.appendChild(op);
+            });
+
+          // Marcar la que realmente se está usando
+          lista.value = streamActual.getVideoTracks()[0].getSettings().deviceId;
+        });
+      }
+
       function abrirCamara() {
         cerrarModalFoto();
         document.getElementById('modalCamaraNombre').textContent =
           document.getElementById('modalFotoNombre').textContent;
         document.getElementById('modalCamara').classList.add('visible');
 
-        navigator.mediaDevices.getUserMedia({ video: true })
-          .then(function(stream) {
-            streamActual = stream;
-            document.getElementById('videoStream').srcObject = stream;
-          })
+        iniciarCamara(localStorage.getItem('camaraElegida'))
+          .catch(function() { return iniciarCamara(null); })  // si la guardada ya no está, usa la predeterminada
+          .then(llenarListaCamaras)
           .catch(function() {
             alert('No se pudo acceder a la cámara. Verifica que esté conectada y que el navegador tenga permiso.');
             cerrarCamara();
           });
+      }
+
+      function cambiarCamara(deviceId) {
+        localStorage.setItem('camaraElegida', deviceId);
+        iniciarCamara(deviceId).catch(function() {
+          alert('No se pudo abrir esa cámara.');
+        });
       }
 
       function cerrarCamara() {
@@ -371,7 +410,10 @@ $alumnos = $conn->query("
         const canvas = document.getElementById('canvasCaptura');
         canvas.width  = video.videoWidth;
         canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0);
 
         canvas.toBlob(function(blob) {
           const archivo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
