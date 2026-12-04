@@ -299,7 +299,7 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   <div class="sidebar-brand">
     <span class="brand-icon">🏫</span>
     <div class="brand-info">
-      <strong>ChecaBot</strong>
+      <strong>SGA Y ChecaBot</strong>
       <small>Panel de Administrador</small>
     </div>
   </div>

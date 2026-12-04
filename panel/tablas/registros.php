@@ -148,7 +148,7 @@ $stmt = $conn->prepare("
     FROM registros r
     INNER JOIN alumnos a ON a.id = r.alumno_id
     $where
-    ORDER BY a.grado DESC, r.id DESC
+    ORDER BY r.fecha_hora DESC, r.id DESC
     LIMIT $porPagina OFFSET $offset
 ");
 if ($tipos !== '') {
