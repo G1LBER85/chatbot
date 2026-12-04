@@ -13,3 +13,4 @@ function obtenerConfig($clave) {
 // Token y URL leídos desde la base de datos
 define('TELEGRAM_TOKEN', obtenerConfig('telegram_token'));
 define('TELEGRAM_WEBHOOK_URL', obtenerConfig('telegram_webhook_url'));
+define('URL_BASE', preg_replace('#telegram/webhook\.php$#', '', TELEGRAM_WEBHOOK_URL));
