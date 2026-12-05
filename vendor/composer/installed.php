@@ -3,7 +3,9 @@
         'name' => '__root__',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
+
         'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +15,9 @@
         '__root__' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
+
             'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -109,24 +113,7 @@
             'aliases' => array(),
             'dev_requirement' => false,
         ),
-        'masterminds/html5' => array(
-            'pretty_version' => '2.11.0',
-            'version' => '2.11.0.0',
-            'reference' => 'a1e7a2f88ee13635d86fc61cfbdf2306a76ddfc7',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../masterminds/html5',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
-        'phpmailer/phpmailer' => array(
-            'pretty_version' => 'v7.1.1',
-            'version' => '7.1.1.0',
-            'reference' => '1bc1716a507a65e039d4ac9d9adebbbd0d346e15',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../phpmailer/phpmailer',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
+
         'phpoffice/phpspreadsheet' => array(
             'pretty_version' => '5.10.0',
             'version' => '5.10.0.0',
