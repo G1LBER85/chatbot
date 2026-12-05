@@ -3,6 +3,7 @@
         'name' => '__root__',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
+<<<<<<< HEAD
 <<<<<<< .merge_file_JhTvuK
 
         'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
@@ -10,6 +11,11 @@
 =======
         'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
 >>>>>>> .merge_file_eCGVwF
+=======
+
+        'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -19,6 +25,7 @@
         '__root__' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
+<<<<<<< HEAD
 <<<<<<< .merge_file_JhTvuK
 
             'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
@@ -26,6 +33,11 @@
 =======
             'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
 >>>>>>> .merge_file_eCGVwF
+=======
+
+            'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -121,6 +133,7 @@
             'aliases' => array(),
             'dev_requirement' => false,
         ),
+<<<<<<< HEAD
 <<<<<<< .merge_file_JhTvuK
 
 =======
@@ -143,6 +156,9 @@
             'dev_requirement' => false,
         ),
 >>>>>>> .merge_file_eCGVwF
+=======
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
         'phpoffice/phpspreadsheet' => array(
             'pretty_version' => '5.10.0',
             'version' => '5.10.0.0',

@@ -4,14 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
+<<<<<<< HEAD
 <<<<<<< .merge_file_96oZvQ
+=======
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
 
 
     "content-hash": "c16c33e7d610c2935358368e419f435c",
 
+<<<<<<< HEAD
 =======
     "content-hash": "c16c33e7d610c2935358368e419f435c",
 >>>>>>> .merge_file_d9aM66
+=======
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -607,6 +613,7 @@
             "time": "2022-12-02T22:17:43+00:00"
         },
         {
+<<<<<<< HEAD
 <<<<<<< .merge_file_96oZvQ
 
 =======
@@ -760,6 +767,9 @@
         },
         {
 >>>>>>> .merge_file_d9aM66
+=======
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
             "name": "phpoffice/phpspreadsheet",
             "version": "5.10.0",
             "source": {
