@@ -8,8 +8,8 @@ $sql = "
         a.grado,
         a.foto,
         r.tipo,
-        DATE_FORMAT(r.fecha_hora, '%h:%i %p')        AS hora,
-        DATE_FORMAT(r.fecha_hora, '%e de %M de %Y')  AS fecha
+        DATE_FORMAT(r.fecha_hora, '%h:%i %p |')        AS hora,
+        DATE_FORMAT(r.fecha_hora, '%e de %M del %Y')  AS fecha
     FROM registros r
     JOIN alumnos a ON a.id = r.alumno_id
     ORDER BY r.id DESC
@@ -26,7 +26,7 @@ if($fila){
         'grupo'  => $fila['grado'],
         'hora'   => $fila['hora'],
         'fecha'  => $fila['fecha'],
-        'foto'   => $fila['foto'] ?? ''
+        'foto'   => $fila['foto'] ? $fila['foto'] . '?v=' . @filemtime(__DIR__ . '/../' . $fila['foto']) : ''
     ]);
 } else {
     echo json_encode([

@@ -1,257 +1,184 @@
 <?php
-
-require '../conexion.php';
+require_once __DIR__ . '/../telegram/config.php';   // TELEGRAM_TOKEN desde la BD
+require_once __DIR__ . '/../conexion.php';
 
 header('Content-Type: application/json; charset=utf-8');
-
 date_default_timezone_set('America/Mexico_City');
 
-try {
+// ===== Parámetros de operación =====
+const LONGITUD_CURP          = 18;    // una CURP siempre tiene 18 caracteres
+const SEGUNDOS_LECTURA_DOBLE = 5;     // ignora una segunda lectura del mismo alumno en este lapso
+const MINUTOS_MINIMOS_SALIDA = 30;    // tiempo mínimo entre entrada y salida (producción: 30)
+const TIMEOUT_TELEGRAM       = 5;     // segundos de espera máxima a la API de Telegram
 
-    // Recibir el JSON enviado desde cliente.html o cliente.php
-    $contenido = file_get_contents('php://input');
-    $datos = json_decode($contenido, true);
+function responder($datos, $codigoHttp = 200) {
+    http_response_code($codigoHttp);
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (!$conn) {
+    responder(['ok' => false, 'error' => 'Error de conexión: ' . mysqli_connect_error()], 500);
+}
+
+try {
+    $datos = json_decode(file_get_contents('php://input'), true);
 
     if (!is_array($datos)) {
-        http_response_code(400);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'La solicitud no contiene un JSON válido'
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        responder(['ok' => false, 'error' => 'La solicitud no contiene un JSON válido'], 400);
     }
 
-    $codigo = trim($datos['CURP'] ?? '');   //Cambié de código a CURP
+    $codigo = strtoupper(trim($datos['CURP'] ?? ''));
 
-    if ($codigo === '') {
-        http_response_code(400);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'Código QR vacío'
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+    if (strlen($codigo) !== LONGITUD_CURP) {
+        responder([
+            'ok'    => false,
+            'error' => 'Lectura incompleta (' . strlen($codigo) . ' de ' . LONGITUD_CURP . ' caracteres). Acerca la credencial de nuevo.'
+        ], 400);
     }
 
-    // ─────────────────────────────────────────────
-    // 1. Buscar alumno activo por su código QR
-    // Cambie de Where codigo a WHERE CURP
-    $stmtAlumno = $conn->prepare("
-        SELECT
-            id,
-            nombre,
-            grado,
-            tutor_chat_id
-        FROM alumnos
-        WHERE CURP = ?
-          AND activo = 1
-        LIMIT 1
-    ");
-
-    if (!$stmtAlumno) {
-        throw new Exception(
-            'Error preparando la búsqueda del alumno: ' . $conn->error
-        );
-    }
-
+    // 1. Buscar alumno activo por CURP
+    $stmtAlumno = $conn->prepare(
+        "SELECT id, nombre, grado, grupo, tutor_chat_id
+         FROM alumnos WHERE CURP = ? AND activo = 1 LIMIT 1"
+    );
+    if (!$stmtAlumno) throw new Exception('Error preparando búsqueda: ' . $conn->error);
     $stmtAlumno->bind_param('s', $codigo);
     $stmtAlumno->execute();
-
     $alumno = $stmtAlumno->get_result()->fetch_assoc();
-
     $stmtAlumno->close();
 
     if (!$alumno) {
-        http_response_code(404);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'Alumno no encontrado',
-            'codigo' => $codigo
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        responder(['ok' => false, 'error' => 'Alumno no encontrado', 'codigo' => $codigo], 404);
     }
 
-    $alumnoId = (int)$alumno['id'];
+    $alumnoId = (int) $alumno['id'];
 
-    // ─────────────────────────────────────────────
-    // 2. Evitar registros duplicados rápidos
-    // ─────────────────────────────────────────────
-    $stmtDuplicado = $conn->prepare("
-        SELECT id
-        FROM registros
-        WHERE alumno_id = ?
-          AND fecha_hora >= DATE_SUB(NOW(), INTERVAL 3 SECOND)
-        ORDER BY id DESC
-        LIMIT 1
-    ");
-
-    if (!$stmtDuplicado) {
-        throw new Exception(
-            'Error preparando la validación de duplicados: ' . $conn->error
-        );
-    }
-
-    $stmtDuplicado->bind_param('i', $alumnoId);
+    // 2. Evitar lecturas dobles del mismo alumno
+    $stmtDuplicado = $conn->prepare(
+        "SELECT id FROM registros
+         WHERE alumno_id = ? AND fecha_hora >= DATE_SUB(NOW(), INTERVAL ? SECOND) LIMIT 1"
+    );
+    if (!$stmtDuplicado) throw new Exception('Error preparando validación: ' . $conn->error);
+    $segundosDuplicado = SEGUNDOS_LECTURA_DOBLE;
+    $stmtDuplicado->bind_param('ii', $alumnoId, $segundosDuplicado);
     $stmtDuplicado->execute();
-
     $duplicado = $stmtDuplicado->get_result()->fetch_assoc();
-
     $stmtDuplicado->close();
 
     if ($duplicado) {
-        http_response_code(429);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'El código fue leído nuevamente demasiado rápido'
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        responder(['ok' => false, 'error' => 'El código fue leído nuevamente demasiado rápido'], 429);
     }
 
-    // ─────────────────────────────────────────────
-    // 3. Determinar si corresponde entrada o salida
-    // ─────────────────────────────────────────────
-    $hoy = date('Y-m-d');
-
-    $stmtUltimo = $conn->prepare("
-        SELECT tipo
-        FROM registros
-        WHERE alumno_id = ?
-          AND DATE(fecha_hora) = ?
-        ORDER BY id DESC
-        LIMIT 1
-    ");
-
-    if (!$stmtUltimo) {
-        throw new Exception(
-            'Error preparando la consulta del último movimiento: '
-            . $conn->error
-        );
-    }
-
-    $stmtUltimo->bind_param('is', $alumnoId, $hoy);
+    // 3. Último movimiento del día
+    $stmtUltimo = $conn->prepare(
+        "SELECT tipo, fecha_hora FROM registros
+         WHERE alumno_id = ? AND fecha_hora >= CURDATE() AND fecha_hora < CURDATE() + INTERVAL 1 DAY
+         ORDER BY id DESC LIMIT 1"
+    );
+    if (!$stmtUltimo) throw new Exception('Error preparando consulta de último movimiento: ' . $conn->error);
+    $stmtUltimo->bind_param('i', $alumnoId);
     $stmtUltimo->execute();
-
     $ultimoRegistro = $stmtUltimo->get_result()->fetch_assoc();
-
     $stmtUltimo->close();
 
-    /*
-     * Si no hay registros hoy, será entrada.
-     * Si el último fue salida, será entrada.
-     * Si el último fue entrada, será salida.
-     */
-    $tipo = (
-        !$ultimoRegistro ||
-        $ultimoRegistro['tipo'] === 'salida'
-    ) ? 'entrada' : 'salida';
+    // Si la última marca fue entrada, no se permite salida antes del tiempo mínimo
+    if ($ultimoRegistro && $ultimoRegistro['tipo'] === 'entrada') {
+        $segundosDesdeEntrada = time() - strtotime($ultimoRegistro['fecha_hora']);
+        $segundosMinimos      = MINUTOS_MINIMOS_SALIDA * 30;
 
-    // ─────────────────────────────────────────────
-    // 4. Guardar el registro
-    // ─────────────────────────────────────────────
-    $stmtRegistro = $conn->prepare("
-        INSERT INTO registros (
-            alumno_id,
-            tipo,
-            fecha_hora,
-            mostrado
-        )
-        VALUES (?, ?, NOW(), 0)
-    ");
-
-    if (!$stmtRegistro) {
-        throw new Exception(
-            'Error preparando el registro: ' . $conn->error
-        );
+        if ($segundosDesdeEntrada < $segundosMinimos) {
+            $minutosRestantes = (int) ceil(($segundosMinimos - $segundosDesdeEntrada) / 60);
+            responder([
+                'ok'        => false,
+                'bloqueado' => true,
+                'error'     => "Aún no puede registrar salida. Faltan {$minutosRestantes} min desde su entrada."
+            ], 429);
+        }
     }
 
+    // Sin registros hoy o último = salida -> entrada; último = entrada -> salida
+    $tipo = (!$ultimoRegistro || $ultimoRegistro['tipo'] === 'salida') ? 'entrada' : 'salida';
+
+    // 4. Guardar el movimiento (antes de notificar)
+    $stmtRegistro = $conn->prepare(
+        "INSERT INTO registros (alumno_id, tipo, fecha_hora, mostrado) VALUES (?, ?, NOW(), 0)"
+    );
+    if (!$stmtRegistro) throw new Exception('Error preparando INSERT: ' . $conn->error);
     $stmtRegistro->bind_param('is', $alumnoId, $tipo);
-    $stmtRegistro->execute();
-
-    if ($stmtRegistro->affected_rows !== 1) {
-        throw new Exception('No se pudo guardar el registro');
-    }
-
+    if (!$stmtRegistro->execute()) throw new Exception('Error al ejecutar INSERT: ' . $stmtRegistro->error);
     $registroId = $stmtRegistro->insert_id;
-
     $stmtRegistro->close();
 
-    // ─────────────────────────────────────────────
-    // 5. Preparar datos del registro
-    // ─────────────────────────────────────────────
     $hora = date('h:i A');
 
-    /*
-     * La notificación no debe impedir que se registre la asistencia.
-     * Deja TU_TOKEN mientras no quieras usar Telegram.
-     */
+    // 5. Notificación por Telegram al tutor
     $telegramEnviado = false;
-    $token = 'TU_TOKEN';
+    $telegramError   = null;
+    $chatIdTutor     = $alumno['tutor_chat_id'] ?? null;
 
-    if (
-        $token !== 'TU_TOKEN' &&
-        !empty($alumno['tutor_chat_id'])
-    ) {
-        $mensaje = $tipo === 'entrada'
-            ? "✅ *{$alumno['nombre']}* registró su *entrada* a las {$hora} 🏫"
-            : "🚪 *{$alumno['nombre']}* registró su *salida* a las {$hora}";
-
-        $url = "https://api.telegram.org/bot{$token}/sendMessage";
+    if (!empty($chatIdTutor)) {
+        $emoji   = $tipo === 'entrada' ? '✅' : '🚪';
+        $mensaje =
+            "{$emoji} <b>ChecaBot Escuela</b>\n\n" .
+            "👤 <b>" . htmlspecialchars($alumno['nombre'], ENT_QUOTES, 'UTF-8') . "</b>\n" .
+            "📋 Registró su <b>{$tipo}</b>\n" .
+            "🕐 {$hora}\n" .
+            "🎓 Grado: " . htmlspecialchars(($alumno['grado'] ?? '') . ($alumno['grupo'] ?? ''), ENT_QUOTES, 'UTF-8');
 
         $payload = json_encode([
-            'chat_id' => $alumno['tutor_chat_id'],
-            'text' => $mensaje,
-            'parse_mode' => 'Markdown'
+            'chat_id'    => (string) $chatIdTutor,
+            'text'       => $mensaje,
+            'parse_mode' => 'HTML'
         ], JSON_UNESCAPED_UNICODE);
 
-        $contexto = stream_context_create([
-            'http' => [
-                'header' => "Content-Type: application/json\r\n",
-                'method' => 'POST',
-                'content' => $payload,
-                'timeout' => 5,
-                'ignore_errors' => true
-            ]
-        ]);
+        $contexto = stream_context_create(['http' => [
+            'method'        => 'POST',
+            'header'        => "Content-Type: application/json; charset=UTF-8\r\n",
+            'content'       => $payload,
+            'timeout'       => TIMEOUT_TELEGRAM,
+            'ignore_errors' => true
+        ]]);
 
-        $respuestaTelegram = @file_get_contents(
-            $url,
-            false,
-            $contexto
-        );
+        $url = "https://api.telegram.org/bot" . TELEGRAM_TOKEN . "/sendMessage";
+        $respuestaTelegram = @file_get_contents($url, false, $contexto);
 
-        $telegramEnviado = $respuestaTelegram !== false;
+        if ($respuestaTelegram === false) {
+            $telegramError = 'No fue posible conectar con la API de Telegram';
+        } else {
+            $resultado = json_decode($respuestaTelegram, true);
+            if (is_array($resultado) && ($resultado['ok'] ?? false) === true) {
+                $telegramEnviado = true;
+            } else {
+                $telegramError = $resultado['description'] ?? 'Respuesta desconocida de Telegram';
+            }
+        }
+    } else {
+        $telegramError = 'El alumno no tiene tutor_chat_id registrado';
     }
 
-    // ─────────────────────────────────────────────
-    // 6. Responder al JavaScript
-    // ─────────────────────────────────────────────
-    echo json_encode([
-        'ok' => true,
-        'registro_id' => $registroId,
-        'codigo' => $codigo,
-        'nombre' => $alumno['nombre'],
-        'grado' => $alumno['grado'],
-        'tipo' => $tipo,
-        'hora' => $hora,
-        'telegram_enviado' => $telegramEnviado
-    ], JSON_UNESCAPED_UNICODE);
+    if ($telegramError) {
+        file_put_contents(
+            __DIR__ . '/../telegram_error.log',
+            date('Y-m-d H:i:s') . " - registrar.php ({$alumno['nombre']}): {$telegramError}" . PHP_EOL,
+            FILE_APPEND
+        );
+    }
+
+    // 6. Respuesta al lector
+    responder([
+        'ok'               => true,
+        'registro_id'      => $registroId,
+        'nombre'           => $alumno['nombre'],
+        'grado'            => $alumno['grado'],
+        'tipo'             => $tipo,
+        'hora'             => $hora,
+        'telegram_enviado' => $telegramEnviado,
+        'telegram_error'   => $telegramError
+    ]);
 
 } catch (Throwable $error) {
-
-    http_response_code(500);
-
-    echo json_encode([
-        'ok' => false,
-        'error' => $error->getMessage()
-    ], JSON_UNESCAPED_UNICODE);
+    responder(['ok' => false, 'error' => $error->getMessage()], 500);
 }
 
 $conn->close();
-?>

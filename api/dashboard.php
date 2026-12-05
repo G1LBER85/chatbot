@@ -16,7 +16,10 @@ try {
         SELECT
             r.id,
             a.nombre,
+            a.CURP,
             a.grado,
+            a.grupo,
+            a.foto,
             r.tipo,
             DATE_FORMAT(r.fecha_hora, '%h:%i %p') AS hora,
             DATE_FORMAT(r.fecha_hora, '%e de %M de %Y') AS fecha,
@@ -24,6 +27,7 @@ try {
         FROM registros r
         INNER JOIN alumnos a
             ON a.id = r.alumno_id
+        WHERE DATE(r.fecha_hora) = CURDATE()
         ORDER BY r.id DESC
         LIMIT 1
     ";
@@ -49,12 +53,13 @@ try {
 
         $ultimo = [
             'nombre'   => $fila['nombre'],
+            'curp'     => $fila['CURP'],
             'semestre' => $fila['grado'],
-            'grupo'    => '',
+            'grupo'    => $fila['grupo'],
             'hora'     => $fila['hora'],
             'fecha'    => $fila['fecha'],
             'tipo'     => $fila['tipo'],
-            'foto'     => ''
+            'foto'     => $fila['foto'] ? $fila['foto'] . '?v=' . @filemtime(__DIR__ . '/../' . $fila['foto']) : '',
         ];
     }
 
