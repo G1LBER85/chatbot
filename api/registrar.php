@@ -8,7 +8,7 @@ date_default_timezone_set('America/Mexico_City');
 // ===== Parámetros de operación =====
 const LONGITUD_CURP          = 18;    // una CURP siempre tiene 18 caracteres
 const SEGUNDOS_LECTURA_DOBLE = 5;     // ignora una segunda lectura del mismo alumno en este lapso
-const MINUTOS_MINIMOS_SALIDA = 30;    // tiempo mínimo entre entrada y salida (producción: 30)
+const MINUTOS_MINIMOS_SALIDA = 0;    // tiempo mínimo entre entrada y salida (producción: 30)
 const TIMEOUT_TELEGRAM       = 5;     // segundos de espera máxima a la API de Telegram
 
 function responder($datos, $codigoHttp = 200) {
