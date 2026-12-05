@@ -1,9 +1,25 @@
 {
     "require": {
+<<<<<<< HEAD
+<<<<<<< .merge_file_jvWwtU
+
+=======
+>>>>>>> .merge_file_MJbkI2
+=======
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
         "phpoffice/phpspreadsheet": "^5.10",
         "dompdf/dompdf": "^3.1",
         "endroid/qr-code": "^6.0",
         "phpmailer/phpmailer": "^7.1",
         "predis/predis": "^3.7"
+<<<<<<< HEAD
+<<<<<<< .merge_file_jvWwtU
+
+=======
+>>>>>>> .merge_file_MJbkI2
+=======
+
+>>>>>>> 01938230087ff7fff1512b10eb91fad7f52fbf0a
     }
 }
