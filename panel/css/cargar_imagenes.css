@@ -186,3 +186,7 @@
 }
 
 .btn-cerrar-camara:hover { background: blue; }
+
+#tablaAlumnos img.foto-mini {
+    cursor: zoom-in;
+}

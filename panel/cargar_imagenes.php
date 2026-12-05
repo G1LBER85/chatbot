@@ -140,6 +140,10 @@ $alumnos = $conn->query("
             max-height: 360px;
             background: #000;
             border-radius: 10px;
+<<<<<<< HEAD
+=======
+            transform: scaleX(-1);
+>>>>>>> origin
         }
         #canvasCaptura { display: none; }
         .camara-cargando {
@@ -268,6 +272,19 @@ $alumnos = $conn->query("
     </main>
 </div>
 
+<<<<<<< HEAD
+=======
+<!-- ── Modal: vista previa de la foto ── -->
+<div class="modal-foto-overlay" id="modalVista" onclick="cerrarVista()">
+    <div class="modal-foto-caja" onclick="event.stopPropagation()" style="max-width:520px;">
+        <div class="modal-foto-titulo" id="vistaNombre"></div>
+        <img id="vistaImagen" src="" alt=""
+             style="max-width:100%; max-height:65vh; border-radius:10px; margin:10px 0;">
+        <button class="btn-cancelar-modal" onclick="cerrarVista()">Cerrar</button>
+    </div>
+</div>
+
+>>>>>>> origin
 <!-- ── Modal: elegir origen de la foto ── -->
 <div class="modal-foto-overlay" id="modalFoto">
     <div class="modal-foto-caja">
@@ -549,7 +566,14 @@ $alumnos = $conn->query("
         const canvas = document.getElementById('canvasCaptura');
         canvas.width  = videoStream.videoWidth;
         canvas.height = videoStream.videoHeight;
+<<<<<<< HEAD
         canvas.getContext('2d').drawImage(videoStream, 0, 0);
+=======
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoStream, 0, 0);
+>>>>>>> origin
 
         canvas.toBlob(function (blob) {
             const archivo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
@@ -601,6 +625,7 @@ $alumnos = $conn->query("
             });
     }
 
+<<<<<<< HEAD
     /* ================= FILTROS ================= */
 
     (function () {
@@ -611,6 +636,37 @@ $alumnos = $conn->query("
         const filas        = document.querySelectorAll('#tablaAlumnos tbody tr[data-nombre]');
         const filaSin      = document.getElementById('filaSinResultados');
 
+=======
+    /* ================= VISTA PREVIA ================= */
+
+    function abrirVista(src, nombre) {
+        document.getElementById('vistaNombre').textContent = nombre;
+        document.getElementById('vistaImagen').src = src;
+        document.getElementById('modalVista').classList.add('visible');
+    }
+
+    function cerrarVista() {
+        document.getElementById('modalVista').classList.remove('visible');
+    }
+
+    // Un solo "oyente" para todos los círculos de foto de la tabla
+    document.addEventListener('click', function (e) {
+        const img = e.target.closest('img.foto-mini');
+        if (!img) return;
+        abrirVista(img.src, img.closest('tr').cells[1].textContent.trim());
+    });
+
+    /* ================= FILTROS ================= */
+
+    (function () {
+        const filtroGrado  = document.getElementById('filtroGrado');
+        const filtroGrupo  = document.getElementById('filtroGrupo');
+        const filtroFoto   = document.getElementById('filtroFoto');
+        const filtroNombre = document.getElementById('filtroNombre');
+        const filas        = document.querySelectorAll('#tablaAlumnos tbody tr[data-nombre]');
+        const filaSin      = document.getElementById('filaSinResultados');
+
+>>>>>>> origin
         function quitarAcentos(texto) {
             return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         }
