@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . '/login/php/inicio/auth.php';
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../telegram/config.php';
 require_once __DIR__ . '/../conexion.php';
-require_once __DIR__ . '/../redis_config.php';
+require_once __DIR__ . '/../telegram/redis.php';
 //bien 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
@@ -81,19 +81,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar']) && $seccio
             $nombre_unico = 'respuesta_' . $numero . '_' . time() . '.png';
 
             if (move_uploaded_file($_FILES['imagen_png']['tmp_name'], $directorio_imagenes . $nombre_unico)) {
-                // CORRECCIÓN: la imagen vieja se borra SOLO después de subir la nueva
-                if (!empty($ruta_imagen)) {
-                    $archivo_antiguo = __DIR__ . '/../' . str_replace(URL_BASE, '', $ruta_imagen);
-                    if (is_file($archivo_antiguo)) {
-                        unlink($archivo_antiguo);
-                    }
-                }
-                $ruta_imagen = 'imagenes_telegram/' . $nombre_unico;
-                $avisos[] = "✅ Imagen cargada correctamente";
-            } else {
-                $avisos[] = "❌ Error al guardar la imagen en el servidor";
-                $hubo_error = true;
-            }
+    // La imagen vieja se borra SOLO después de subir la nueva
+    if (!empty($ruta_imagen)) {
+        $archivo_antiguo = __DIR__ . '/../' . $ruta_imagen;
+        if (is_file($archivo_antiguo)) {
+            unlink($archivo_antiguo);
+        }
+    }
+    $ruta_imagen = 'imagenes_telegram/' . $nombre_unico;
+    $avisos[] = "✅ Imagen cargada correctamente";
+}
         }
     }
 

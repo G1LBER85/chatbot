@@ -16,6 +16,7 @@ try {
         SELECT
             r.id,
             a.nombre,
+            a.CURP,
             a.grado,
             a.grupo,
             a.foto,
@@ -52,12 +53,13 @@ try {
 
         $ultimo = [
             'nombre'   => $fila['nombre'],
+            'curp'     => $fila['CURP'],
             'semestre' => $fila['grado'],
             'grupo'    => $fila['grupo'],
             'hora'     => $fila['hora'],
             'fecha'    => $fila['fecha'],
             'tipo'     => $fila['tipo'],
-            'foto'     => $fila['foto'],
+            'foto'     => $fila['foto'] ? $fila['foto'] . '?v=' . @filemtime(__DIR__ . '/../' . $fila['foto']) : '',
         ];
     }
 

@@ -84,47 +84,526 @@ try {
 // 4. EXTRAER Y TRANSFORMAR
 // =====================================================
 
+// -----------------------------------------------------
+// DETECCIÓN AUTOMÁTICA DE COLUMNAS
+//
+// El Excel puede traer las columnas en CUALQUIER ORDEN.
+// Se busca la fila de encabezados (entre las primeras 15
+// filas) y cada columna se identifica por su nombre, sin
+// importar mayúsculas, acentos ni signos:
+//
+//   Nombre ........... "Nombre", "Nombre completo", "Alumno"
+//   CURP ............. "CURP"
+//   Grado ............ "Grado", "Año", "Semestre"
+//   Grupo ............ "Grupo"
+//   Grado y grupo .... "Grado y grupo", "Grado/Grupo"  (una
+//                      sola columna con valores como "1A")
+//
+// El grado se acepta de las dos formas: una columna "1A", o
+// dos columnas separadas (grado y grupo).
+//
+// PLAN B: si el Excel NO trae encabezados (como el que manda
+// la escuela), se usa el orden de siempre:
+//   A = grado y grupo ("1A"), D = CURP, E = Nombre.
+// -----------------------------------------------------
+
+function excelNormalizarEncabezado($texto): string
+{
+    $texto = mb_strtolower(trim((string) $texto), 'UTF-8');
+
+    // Quitar acentos
+    $texto = strtr($texto, [
+        'á' => 'a', 'é' => 'e', 'í' => 'i',
+        'ó' => 'o', 'ú' => 'u', 'ü' => 'u',
+        'ñ' => 'n'
+    ]);
+
+    // Todo lo que no sea letra o número se vuelve espacio:
+    // "Grado/Grupo" → "grado grupo", "C.U.R.P." → "c u r p"
+    return trim(preg_replace('/[^a-z0-9]+/', ' ', $texto));
+}
+
+
+function excelDetectarColumnas(array $filas): ?array
+{
+    $sinonimos = [
+        'grado_grupo' => ['grado y grupo', 'grado grupo', 'grupo y grado', 'gradogrupo'],
+        'grado'       => ['grado', 'ano', 'semestre', 'grado escolar'],
+        'grupo'       => ['grupo', 'grp'],
+        'nombre'      => ['nombre', 'nombres', 'nombre s', 'nombre completo',
+                          'nombre del alumno', 'nombre alumno', 'alumno',
+                          'alumna', 'estudiante'],
+        'curp'        => ['curp', 'c u r p', 'clave curp', 'curp del alumno'],
+    ];
+
+    $mejor = null;
+
+    $limite = min(count($filas), 15);
+
+    for ($i = 0; $i < $limite; $i++) {
+
+        $columnas = [];
+
+        foreach (($filas[$i] ?? []) as $posicion => $celda) {
+
+            $texto = excelNormalizarEncabezado($celda);
+
+            if ($texto === '') {
+                continue;
+            }
+
+            foreach ($sinonimos as $campo => $lista) {
+
+                if (
+                    !isset($columnas[$campo])
+                    &&
+                    in_array($texto, $lista, true)
+                ) {
+                    $columnas[$campo] = $posicion;
+                    break;
+                }
+
+            }
+
+        }
+
+        // Una fila "parece de encabezados" si reconocemos al
+        // menos 2 columnas; se queda la que reconozca más.
+        if (
+            count($columnas) >= 2
+            &&
+            (
+                $mejor === null
+                ||
+                count($columnas) > count($mejor['columnas'])
+            )
+        ) {
+            $mejor = [
+                'columnas'        => $columnas,
+                'fila_encabezado' => $i
+            ];
+        }
+
+    }
+
+    if ($mejor === null) {
+        return null;   // No hay encabezados: se usará el Plan B
+    }
+
+    // ¿Qué columnas obligatorias NO se encontraron?
+    $c = $mejor['columnas'];
+
+    $faltan = [];
+
+    if (!isset($c['curp'])) {
+        $faltan[] = 'CURP';
+    }
+
+    if (!isset($c['nombre'])) {
+        $faltan[] = 'Nombre';
+    }
+
+    if (
+        !isset($c['grado_grupo'])
+        &&
+        !(isset($c['grado']) && isset($c['grupo']))
+    ) {
+        $faltan[] = 'Grado y grupo (o "Grado" y "Grupo" por separado)';
+    }
+
+    $mejor['faltan'] = $faltan;
+
+    return $mejor;
+}
+
+
+// -----------------------------------------------------
+// DETECCIÓN POR CONTENIDO (cuando NO hay encabezados)
+//
+// Muchas bases (como la de la escuela) no traen encabezados.
+// Entonces cada columna se reconoce por lo que CONTIENE:
+//
+//   CURP ........... 18 caracteres con el formato oficial
+//                    (4 letras, 6 números, H/M/X, ...)
+//   Grado y grupo .. valores como "2A", "4 B"
+//   Grado .......... números del 1 al 6
+//   Grupo .......... una letra de la A a la J
+//   Nombre ......... texto con varias palabras (la columna de
+//                    texto más largo)
+//
+// Las columnas que no sirven (matrícula, sexo, número de
+// lista, nacionalidad, etc.) simplemente se ignoran.
+// -----------------------------------------------------
+
+function excelLetraColumna(int $indice): string
+{
+    // 0 → A, 1 → B, ... 25 → Z, 26 → AA
+    $letra = '';
+
+    $n = $indice + 1;
+
+    while ($n > 0) {
+
+        $resto = ($n - 1) % 26;
+
+        $letra = chr(65 + $resto) . $letra;
+
+        $n = intdiv($n - 1, 26);
+
+    }
+
+    return $letra;
+}
+
+
+function excelPrimeraFilaDeDatos(array $filas): int
+{
+    // Los títulos y filas casi vacías de arriba se saltan: la
+    // primera fila "de verdad" es la primera con 3 o más datos.
+    foreach ($filas as $indice => $fila) {
+
+        $llenas = 0;
+
+        foreach ($fila as $celda) {
+
+            if (trim((string) $celda) !== '') {
+                $llenas++;
+            }
+
+        }
+
+        if ($llenas >= 3) {
+            return (int) $indice;
+        }
+
+    }
+
+    return 0;
+}
+
+
+function excelInferirColumnas(array $filas, int $desde): ?array
+{
+    // Se revisan hasta 400 filas: sobra para reconocer el patrón
+    // y mantiene rápido el análisis aunque el Excel sea enorme.
+    $muestra = array_slice($filas, $desde, 400);
+
+    $total     = [];
+    $nCurp     = [];
+    $nGradoGr  = [];
+    $nGrado    = [];
+    $nGrupo    = [];
+    $nNombre   = [];
+    $largo     = [];
+    $distintos = [];
+
+    foreach ($muestra as $fila) {
+
+        foreach ($fila as $col => $celda) {
+
+            $v = trim((string) $celda);
+
+            if ($v === '') {
+                continue;
+            }
+
+            $total[$col] = ($total[$col] ?? 0) + 1;
+
+            $distintos[$col][strtoupper($v)] = true;
+
+            $sinEspacios = strtoupper(str_replace(' ', '', $v));
+
+            if (preg_match(
+                '/^[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d$/',
+                $sinEspacios
+            )) {
+                $nCurp[$col] = ($nCurp[$col] ?? 0) + 1;
+            }
+
+            if (preg_match('/^[1-6]\s*[A-Za-z]$/', $v)) {
+                $nGradoGr[$col] = ($nGradoGr[$col] ?? 0) + 1;
+            }
+
+            if (preg_match('/^[1-6](\.0+)?$/', $v)) {
+                $nGrado[$col] = ($nGrado[$col] ?? 0) + 1;
+            }
+
+            if (preg_match('/^[A-Ja-j]$/', $v)) {
+                $nGrupo[$col] = ($nGrupo[$col] ?? 0) + 1;
+            }
+
+            // Nombre: solo letras, con al menos un espacio
+            if (
+                preg_match('/\s/', $v)
+                &&
+                mb_strlen($v, 'UTF-8') >= 5
+                &&
+                preg_match('/^[\p{L}\p{M}][\p{L}\p{M}\'’. \-]*$/u', $v)
+            ) {
+                $nNombre[$col] = ($nNombre[$col] ?? 0) + 1;
+                $largo[$col]   = ($largo[$col] ?? 0) + mb_strlen($v, 'UTF-8');
+            }
+
+        }
+
+    }
+
+    // Devuelve la columna con mayor proporción de aciertos
+    // (mínimo 60 % de sus celdas con datos), sin repetir columnas.
+    $mejor = function (array $conteos, array $excluir = []) use ($total) {
+
+        $ganador = null;
+
+        $mayor = 0.0;
+
+        foreach ($conteos as $col => $n) {
+
+            if (in_array($col, $excluir, true)) {
+                continue;
+            }
+
+            $razon = $n / $total[$col];
+
+            if ($razon >= 0.6 && $razon > $mayor) {
+                $mayor = $razon;
+                $ganador = $col;
+            }
+
+        }
+
+        return $ganador;
+    };
+
+    // 1) CURP (obligatoria)
+    $curp = $mejor($nCurp);
+
+    if ($curp === null) {
+        return null;
+    }
+
+    $columnas = ['curp' => $curp];
+
+    // 2) Grado y grupo: una columna "2A" o dos columnas separadas
+    $gradoGrupo = $mejor($nGradoGr, [$curp]);
+
+    if ($gradoGrupo !== null) {
+
+        $columnas['grado_grupo'] = $gradoGrupo;
+
+    } else {
+
+        $grado = $mejor($nGrado, [$curp]);
+
+        // Una columna que solo trae H / M / X es de SEXO, no de
+        // grupo (la "H" también sería una letra de grupo válida).
+        $candidatasGrupo = [];
+
+        foreach ($nGrupo as $col => $n) {
+
+            $valores = array_map('strval', array_keys($distintos[$col]));
+
+            if (array_diff($valores, ['H', 'M', 'X']) === []) {
+                continue;
+            }
+
+            $candidatasGrupo[$col] = $n;
+
+        }
+
+        $grupo = $mejor($candidatasGrupo, [$curp, $grado]);
+
+        if ($grado === null || $grupo === null) {
+            return null;
+        }
+
+        $columnas['grado'] = $grado;
+
+        $columnas['grupo'] = $grupo;
+
+    }
+
+    // 3) Nombre: de las columnas que quedan, la de texto más largo
+    $usadas = array_values($columnas);
+
+    $nombre = null;
+
+    $mejorPuntaje = 0.0;
+
+    foreach ($nNombre as $col => $n) {
+
+        if (in_array($col, $usadas, true)) {
+            continue;
+        }
+
+        $razon = $n / $total[$col];
+
+        if ($razon < 0.6) {
+            continue;
+        }
+
+        $puntaje = $razon * ($largo[$col] / $n);
+
+        if ($puntaje > $mejorPuntaje) {
+            $mejorPuntaje = $puntaje;
+            $nombre = $col;
+        }
+
+    }
+
+    if ($nombre === null) {
+        return null;
+    }
+
+    $columnas['nombre'] = $nombre;
+
+    return $columnas;
+}
+
+
 $alumnos = [];
 
 $curpsExcel = [];
 
 
-// -----------------------------------------------------
-// IMPORTANTE
-//
-// Según el Excel que mostraste:
-//
-// A = Grado y grupo
-// D = CURP
-// E = Nombre
-//
-// PHP:
-// A = índice 0
-// D = índice 3
-// E = índice 4
-// -----------------------------------------------------
+// ORDEN DE PRUEBA para reconocer las columnas:
+//   1) Por los ENCABEZADOS, si el Excel los trae completos.
+//   2) Por el CONTENIDO de cada columna, si no hay encabezados
+//      o están incompletos.
+//   3) Orden estándar de la escuela (A = "1A", D = CURP,
+//      E = Nombre), si lo anterior no logró reconocer nada.
+
+$deteccion = excelDetectarColumnas($filas);
+
+$modoDeteccion = '';
+
+if ($deteccion !== null && empty($deteccion['faltan'])) {
+
+    $columnas = $deteccion['columnas'];
+
+    // Los títulos y la fila de encabezados no son alumnos
+    $primeraFilaDeDatos = $deteccion['fila_encabezado'] + 1;
+
+    $modoDeteccion = 'por los encabezados';
+
+} else {
+
+    $primeraFilaDeDatos = ($deteccion !== null)
+        ? $deteccion['fila_encabezado'] + 1
+        : excelPrimeraFilaDeDatos($filas);
+
+    $columnas = excelInferirColumnas($filas, $primeraFilaDeDatos);
+
+    if ($columnas !== null) {
+
+        $modoDeteccion = 'por su contenido';
+
+    } elseif ($deteccion !== null) {
+
+        die(
+            'El encabezado del Excel no tiene estas columnas: '
+            . implode(', ', $deteccion['faltan'])
+            . ', y tampoco se pudieron reconocer por su contenido. '
+            . 'Revisa los nombres de las columnas en la primera fila.'
+        );
+
+    } else {
+
+        // PLAN B: orden estándar de la escuela
+        $columnas = [
+            'grado_grupo' => 0,
+            'curp'        => 3,
+            'nombre'      => 4
+        ];
+
+        $primeraFilaDeDatos = 0;
+
+        $modoDeteccion = 'orden estándar';
+
+    }
+
+}
+
+// Texto para mostrar en la vista previa qué columnas se leyeron
+$etiquetasColumnas = [
+    'grado_grupo' => 'Grado y grupo',
+    'grado'       => 'Grado',
+    'grupo'       => 'Grupo',
+    'nombre'      => 'Nombre',
+    'curp'        => 'CURP'
+];
+
+$partesColumnas = [];
+
+foreach ($etiquetasColumnas as $campo => $etiqueta) {
+
+    if (isset($columnas[$campo])) {
+
+        $partesColumnas[] =
+            $etiqueta . ' → columna '
+            . excelLetraColumna((int) $columnas[$campo]);
+
+    }
+
+}
+
+$descripcionColumnas =
+    implode(' · ', $partesColumnas)
+    . ' · datos desde la fila '
+    . ($primeraFilaDeDatos + 1);
+
+// Si vienen "grado" y "grupo" en columnas separadas se usan
+// esas; si no, se usa la columna única "1A".
+$columnasSeparadas = isset($columnas['grado'], $columnas['grupo']);
+
 
 foreach ($filas as $indice => $fila) {
+
+
+    if ($indice < $primeraFilaDeDatos) {
+        continue;
+    }
 
 
     // ================================================
     // OBTENER DATOS
     // ================================================
 
-    $gradoGrupoOriginal = trim(
-        (string)($fila[0] ?? '')
-    );
+    $gradoOriginal = '';
+
+    $grupoOriginal = '';
+
+    if ($columnasSeparadas) {
+
+        $gradoOriginal = trim(
+            (string)($fila[$columnas['grado']] ?? '')
+        );
+
+        $grupoOriginal = trim(
+            (string)($fila[$columnas['grupo']] ?? '')
+        );
+
+        $gradoGrupoOriginal = trim(
+            $gradoOriginal . ' ' . $grupoOriginal
+        );
+
+    } else {
+
+        $gradoGrupoOriginal = trim(
+            (string)($fila[$columnas['grado_grupo']] ?? '')
+        );
+
+    }
 
 
     $curp = strtoupper(
         trim(
-            (string)($fila[3] ?? '')
+            (string)($fila[$columnas['curp']] ?? '')
         )
     );
 
 
     $nombre = trim(
-        (string)($fila[4] ?? '')
+        (string)($fila[$columnas['nombre']] ?? '')
     );
 
 
@@ -156,13 +635,39 @@ foreach ($filas as $indice => $fila) {
     $grupo = '';
 
 
-    if (
+    if ($columnasSeparadas) {
+
+        // Excel con las columnas "grado" y "grupo" SEPARADAS.
+        // Un número escrito en Excel a veces llega como "1.0":
+        // se le quita el ".0" para dejar solo "1".
+
+        $gradoLimpio = preg_replace(
+            '/\.0+$/',
+            '',
+            $gradoOriginal
+        );
+
+        if (preg_match('/^\d+$/', $gradoLimpio)) {
+
+            $grado = $gradoLimpio;
+
+        }
+
+        if (preg_match('/^[A-Za-z]+$/', $grupoOriginal)) {
+
+            $grupo = strtoupper($grupoOriginal);
+
+        }
+
+    } elseif (
         preg_match(
             '/^(\d+)\s*([A-Za-z]+)$/',
             $gradoGrupoOriginal,
             $coincidencias
         )
     ) {
+
+        // Excel con una sola columna "1A"
 
         $grado =
             $coincidencias[1];
@@ -1503,6 +2008,19 @@ function textoCambios($cambios)
             <?= htmlspecialchars(
                 $archivo['name']
             ) ?>
+
+        </strong>
+
+    </div>
+
+
+    <div class="archivo">
+
+        🧭 Columnas detectadas (<?= htmlspecialchars($modoDeteccion) ?>):
+
+        <strong>
+
+            <?= htmlspecialchars($descripcionColumnas) ?>
 
         </strong>
 

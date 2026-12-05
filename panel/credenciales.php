@@ -9,15 +9,7 @@
 // vez usa plantilla_credenciales.php (el diseño), estilos.css, y
 // panel/credenciales/alumnos.php, qr.php y pdf.php. Este archivo
 // solo arma la pantalla y apunta hacia allá. Sirve igual para uno
-// que para muchos alumnos marcados, así que ya no hay un camino
-// aparte para "individual".
-//
-// Índice de este archivo:
-//   1. Consulta de alumnos
-//   2. HTML — filtros (grado, grupo, nombre)
-//   3. HTML — formulario/tabla de selección + modal de carga
-//   4. JavaScript — filtrado y "marcar todos"
-//   5. JavaScript — modal real de "Generando..." (con fetch)
+// que para muchos alumnos marcados.
 // ═══════════════════════════════════════════════════════════════
 
 require '../conexion.php';
@@ -31,7 +23,7 @@ $alumnos = $conn->query("
     SELECT id, nombre, grado, grupo, CURP
     FROM alumnos
     WHERE activo = 1
-    ORDER BY grado DESC, grupo ASC, nombre ASC
+    ORDER BY grado ASC, grupo ASC, nombre ASC
 ");
 ?>
 <!DOCTYPE html>
@@ -57,7 +49,10 @@ $alumnos = $conn->query("
 
     <?php if ($alumnos->num_rows > 0): ?>
 
-      <div class="form-box" style="margin-bottom: 20px;">
+      <!-- ═══════════════════════════════════════════════════════
+           2. FILTROS: GRADO, GRUPO Y NOMBRE
+           ═══════════════════════════════════════════════════════ -->
+      <div class="form-box" id="cajaFiltros" style="margin-bottom: 20px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:20px;">
           <div style="display:flex; gap:14px; flex-wrap:wrap;">
             <div class="form-group" style="margin-bottom:0;">
@@ -86,6 +81,9 @@ $alumnos = $conn->query("
         </div>
       </div>
 
+      <!-- ═══════════════════════════════════════════════════════
+           3. FORMULARIO Y TABLA DE SELECCIÓN
+           ═══════════════════════════════════════════════════════ -->
       <form id="formCredenciales" action="credenciales/proceso_de_credenciales/generar.php" method="POST">
 
         <div class="form-box" style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -136,13 +134,44 @@ $alumnos = $conn->query("
         </table>
       </form>
 
+      <!-- ═══════════════════════════════════════════════════════
+           MODAL: "Generando credenciales..."
+           ═══════════════════════════════════════════════════════ -->
       <div class="modal-overlay" id="modalCargando">
-        <div class="modal-caja">
-          <div class="spinner" id="modalSpinner"></div>
+        <div class="modal-caja" id="modalCaja" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" tabindex="-1">
+
           <div class="modal-titulo" id="modalTitulo">Generando credenciales…</div>
-          <div class="modal-mensaje" id="modalMensaje">
-            Si son muchos alumnos, esto puede tardar varios minutos. No cierres ni recargues esta página.
+
+          <div class="sk-par" id="modalSkeleton" aria-hidden="true">
+            <div class="sk-tarjeta">
+              <div class="sk sk-encabezado"></div>
+              <div class="sk-cuerpo">
+                <div class="sk sk-foto"></div>
+                <div class="sk-lineas">
+                  <div class="sk sk-linea" style="width:90%"></div>
+                  <div class="sk sk-linea" style="width:45%"></div>
+                  <div class="sk sk-linea" style="width:75%"></div>
+                </div>
+              </div>
+              <div class="sk sk-pie"></div>
+            </div>
+            <div class="sk-tarjeta">
+              <div class="sk sk-encabezado"></div>
+              <div class="sk-cuerpo sk-centro">
+                <div class="sk sk-qr"></div>
+              </div>
+              <div class="sk sk-pie"></div>
+            </div>
           </div>
+
+          <div class="progreso-barra" id="modalBarra" aria-hidden="true">
+            <div class="progreso-relleno" id="modalRelleno"></div>
+          </div>
+
+          <div class="modal-mensaje" id="modalMensaje" aria-live="polite">
+            Preparando… Si son muchos alumnos, esto puede tardar varios minutos. No cierres ni recargues esta página.
+          </div>
+
           <button type="button" id="modalBotonCerrar" class="btn btn-secondary" style="margin-top:18px; display:none;">Cerrar</button>
         </div>
       </div>
@@ -161,17 +190,18 @@ $alumnos = $conn->query("
         .modal-caja {
           background: white;
           border-radius: 14px;
-          padding: 36px 44px;
-          max-width: 380px;
-          width: 90%;
+          padding: 30px 36px;
+          max-width: 420px;
+          width: 92%;
           text-align: center;
           box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+          outline: none;
         }
         .modal-titulo {
           font-size: 18px;
           font-weight: bold;
           color: var(--navy, #243b53);
-          margin-bottom: 10px;
+          margin-bottom: 16px;
         }
         .modal-titulo.error { color: #c0392b; }
         .modal-mensaje {
@@ -179,24 +209,81 @@ $alumnos = $conn->query("
           color: var(--muted, #64748b);
           line-height: 1.5;
         }
-        .spinner {
-          width: 44px;
-          height: 44px;
-          margin: 0 auto 18px;
-          border: 4px solid #e2e8f0;
-          border-top-color: var(--teal, #048A81);
-          border-radius: 50%;
-          animation: girar 0.8s linear infinite;
+        .sk {
+          position: relative;
+          overflow: hidden;
+          background: #e5eaf0;
+          border-radius: 4px;
         }
-        @keyframes girar {
-          to { transform: rotate(360deg); }
+        .sk::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          transform: translateX(-100%);
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+          animation: brillo 1.4s ease-in-out infinite;
         }
-        .tabla-bloqueada {
+        @keyframes brillo {
+          100% { transform: translateX(100%); }
+        }
+        .sk-par {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+          margin-bottom: 18px;
+        }
+        .sk-tarjeta {
+          width: 150px;
+          height: 94px;
+          border: 1px solid #d9e0e8;
+          border-radius: 8px;
+          padding: 5px;
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          background: #fff;
+        }
+        .sk-encabezado { height: 14px; }
+        .sk-cuerpo {
+          flex: 1;
+          display: flex;
+          gap: 7px;
+          align-items: center;
+        }
+        .sk-cuerpo.sk-centro { justify-content: center; }
+        .sk-foto { width: 32px; height: 40px; flex-shrink: 0; }
+        .sk-lineas { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .sk-linea { height: 7px; }
+        .sk-qr { width: 40px; height: 40px; }
+        .sk-pie { height: 8px; }
+        .progreso-barra {
+          height: 8px;
+          background: #e5eaf0;
+          border-radius: 99px;
+          overflow: hidden;
+          margin-bottom: 12px;
+        }
+        .progreso-relleno {
+          height: 100%;
+          width: 0%;
+          background: var(--teal, #048A81);
+          border-radius: 99px;
+          transition: width .35s ease;
+        }
+        .bloqueado {
           pointer-events: none;
-          opacity: 0.6;
+          opacity: 0.55;
+          user-select: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sk::after { animation: none; }
+          .progreso-relleno { transition: none; }
         }
       </style>
 
+      <!-- ═══════════════════════════════════════════════════════
+           4. JAVASCRIPT — FILTRADO Y "MARCAR TODOS"
+           ═══════════════════════════════════════════════════════ -->
       <script>
       (function () {
         const filtroGrado = document.getElementById('filtroGrado');
@@ -206,16 +293,23 @@ $alumnos = $conn->query("
         const filas = document.querySelectorAll('#tablaAlumnos tbody tr[data-nombre]');
         const filaSinResultados = document.getElementById('filaSinResultados');
 
+        function quitarAcentos(texto) {
+          return texto
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        }
+
         function aplicarFiltros() {
           const grado = filtroGrado.value;
           const grupo = filtroGrupo.value;
-          const nombre = filtroNombre.value.trim().toLowerCase();
+          const nombre = quitarAcentos(filtroNombre.value.trim());
           let visibles = 0;
 
           filas.forEach(function (fila) {
             const coincideGrado = grado === '' || fila.dataset.grado === grado;
             const coincideGrupo = grupo === '' || fila.dataset.grupo === grupo;
-            const coincideNombre = nombre === '' || fila.dataset.nombre.includes(nombre);
+            const coincideNombre = nombre === '' || quitarAcentos(fila.dataset.nombre).includes(nombre);
             const visible = coincideGrado && coincideGrupo && coincideNombre;
             fila.style.display = visible ? '' : 'none';
             if (visible) visibles++;
@@ -247,49 +341,90 @@ $alumnos = $conn->query("
       })();
       </script>
 
+      <!-- ═══════════════════════════════════════════════════════
+           5. JAVASCRIPT — MODAL DE "GENERANDO..." (con fetch)
+           Incluye window.isProcessing para proteger contra inactividad.
+           ═══════════════════════════════════════════════════════ -->
       <script>
       (function () {
         const formulario = document.getElementById('formCredenciales');
         const modal = document.getElementById('modalCargando');
+        const modalCaja = document.getElementById('modalCaja');
         const modalTitulo = document.getElementById('modalTitulo');
         const modalMensaje = document.getElementById('modalMensaje');
         const modalBotonCerrar = document.getElementById('modalBotonCerrar');
-        const modalSpinner = document.getElementById('modalSpinner');
+        const modalSkeleton = document.getElementById('modalSkeleton');
+        const modalBarra = document.getElementById('modalBarra');
+        const modalRelleno = document.getElementById('modalRelleno');
         const botonGenerar = formulario.querySelector('button[type="submit"]');
-        const tabla = document.getElementById('tablaAlumnos');
+
+        const zonasABloquear = [
+          document.querySelector('.sidebar'),
+          document.getElementById('cajaFiltros'),
+          formulario
+        ].filter(Boolean);
 
         const tituloOriginal = modalTitulo.textContent;
         const mensajeOriginal = modalMensaje.textContent;
 
-        function bloquearInterfaz() {
-          modal.classList.add('visible');
+        function avisarAlSalir(evento) {
+          evento.preventDefault();
+          evento.returnValue = '';
+        }
+
+        function bloquearPantalla() {
+          zonasABloquear.forEach(function (zona) {
+            zona.setAttribute('inert', '');
+            zona.classList.add('bloqueado');
+          });
+          botonGenerar.disabled = true;
+          window.addEventListener('beforeunload', avisarAlSalir);
+        }
+
+        function desbloquearPantalla() {
+          zonasABloquear.forEach(function (zona) {
+            zona.removeAttribute('inert');
+            zona.classList.remove('bloqueado');
+          });
+          botonGenerar.disabled = false;
+          window.removeEventListener('beforeunload', avisarAlSalir);
+        }
+
+        function abrirModal() {
           modalTitulo.textContent = tituloOriginal;
           modalTitulo.classList.remove('error');
           modalMensaje.textContent = mensajeOriginal;
-          modalSpinner.style.display = '';
+          modalSkeleton.style.display = '';
+          modalBarra.style.display = '';
+          modalRelleno.style.width = '0%';
           modalBotonCerrar.style.display = 'none';
-          botonGenerar.disabled = true;
-          tabla.classList.add('tabla-bloqueada');
+          modal.classList.add('visible');
+          modalCaja.focus();
         }
 
-        function desbloquearInterfaz() {
+        function cerrarModal() {
           modal.classList.remove('visible');
-          botonGenerar.disabled = false;
-          tabla.classList.remove('tabla-bloqueada');
+        }
+
+        function mostrarProgreso(hechos, total) {
+          const porcentaje = Math.min(100, Math.round((hechos / total) * 100));
+          modalRelleno.style.width = porcentaje + '%';
+          modalMensaje.textContent = 'Generando credencial ' + hechos + ' de ' + total + ' (' + porcentaje + '%)…';
         }
 
         function mostrarError(mensaje) {
           modalTitulo.textContent = 'No se pudo generar';
           modalTitulo.classList.add('error');
           modalMensaje.textContent = mensaje;
-          modalSpinner.style.display = 'none';
+          modalSkeleton.style.display = 'none';
+          modalBarra.style.display = 'none';
           modalBotonCerrar.style.display = 'inline-block';
-          botonGenerar.disabled = false;
-          tabla.classList.remove('tabla-bloqueada');
+          desbloquearPantalla();
         }
 
         modalBotonCerrar.addEventListener('click', function () {
-          modal.classList.remove('visible');
+          cerrarModal();
+          botonGenerar.focus();
         });
 
         formulario.addEventListener('submit', function (evento) {
@@ -301,33 +436,27 @@ $alumnos = $conn->query("
             return;
           }
 
-          const datosFormulario = new FormData(formulario);
+          // 🛡️ CONGELA EL TEMPORIZADOR DE INACTIVIDAD
+          window.isProcessing = true;
 
-          // Token al azar para identificar ESTA generación en
-          // particular: generar.php va escribiendo su progreso con
-          // este mismo token, y progreso.php es lo que se consulta
-          // más abajo para leerlo mientras se espera.
+          const datosFormulario = new FormData(formulario);
           const token = 'tok' + Date.now() + Math.random().toString(36).slice(2);
           datosFormulario.append('token', token);
 
-          bloquearInterfaz();
+          abrirModal();
+          bloquearPantalla();
 
-          // Cada 800ms se pregunta cuántas credenciales lleva
-          // generadas, y se actualiza el mensaje del modal. Un
-          // fallo al consultar el progreso NO debe interrumpir la
-          // generación real (que sigue su curso en el fetch de
-          // abajo) — por eso el .catch() de este sondeo no hace
-          // nada, solo se ignora ese intento y se reintenta en el
-          // siguiente ciclo.
+          let consultando = false;
           const intervaloProgreso = setInterval(function () {
+            if (consultando) return;
+            consultando = true;
             fetch('credenciales/proceso_de_credenciales/progreso.php?token=' + encodeURIComponent(token))
               .then(function (r) { return r.json(); })
               .then(function (datos) {
-                if (datos.total > 0) {
-                  modalMensaje.textContent = 'Generando credencial ' + datos.hechos + ' de ' + datos.total + '…';
-                }
+                if (datos.total > 0) mostrarProgreso(datos.hechos, datos.total);
               })
-              .catch(function () {});
+              .catch(function () {})
+              .finally(function () { consultando = false; });
           }, 800);
 
           fetch(formulario.action, {
@@ -352,6 +481,10 @@ $alumnos = $conn->query("
             })
             .then(function (resultado) {
               clearInterval(intervaloProgreso);
+              
+              // 🔓 REACTIVA EL TEMPORIZADOR AL TERMINAR
+              window.isProcessing = false;
+
               const url = URL.createObjectURL(resultado.blob);
 
               if (resultado.tipo.includes('pdf')) {
@@ -365,10 +498,21 @@ $alumnos = $conn->query("
                 enlaceTemporal.remove();
               }
 
-              desbloquearInterfaz();
+              modalRelleno.style.width = '100%';
+              modalTitulo.textContent = 'Listo';
+              modalMensaje.textContent = 'Credenciales generadas.';
+              desbloquearPantalla();
+              setTimeout(function () {
+                cerrarModal();
+                botonGenerar.focus();
+              }, 450);
             })
             .catch(function (error) {
               clearInterval(intervaloProgreso);
+              
+              // 🔓 REACTIVA EL TEMPORIZADOR EN CASO DE ERROR
+              window.isProcessing = false;
+
               mostrarError(error.message);
             });
         });

@@ -3,11 +3,9 @@
         'name' => '__root__',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-<<<<<<< HEAD
-        'reference' => 'd7704be50e3ee40f2e602a0a2501c294ea646d26',
-=======
-        'reference' => '971ae8f1fdd5556627ca7e9216f4cda238a3d433',
->>>>>>> 6eeef04a3151d2cde49a3b3230a2c3b563946119
+
+        'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -17,11 +15,9 @@
         '__root__' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-<<<<<<< HEAD
-            'reference' => 'd7704be50e3ee40f2e602a0a2501c294ea646d26',
-=======
-            'reference' => '971ae8f1fdd5556627ca7e9216f4cda238a3d433',
->>>>>>> 6eeef04a3151d2cde49a3b3230a2c3b563946119
+
+            'reference' => 'd0f826b7739755e998c77182d9ac8a314993025a',
+
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -117,40 +113,20 @@
             'aliases' => array(),
             'dev_requirement' => false,
         ),
-<<<<<<< HEAD
-=======
-        'masterminds/html5' => array(
-            'pretty_version' => '2.11.0',
-            'version' => '2.11.0.0',
-            'reference' => 'a1e7a2f88ee13635d86fc61cfbdf2306a76ddfc7',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../masterminds/html5',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
-        'phpmailer/phpmailer' => array(
-            'pretty_version' => 'v7.1.1',
-            'version' => '7.1.1.0',
-            'reference' => '1bc1716a507a65e039d4ac9d9adebbbd0d346e15',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../phpmailer/phpmailer',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
->>>>>>> 6eeef04a3151d2cde49a3b3230a2c3b563946119
+
         'phpoffice/phpspreadsheet' => array(
-            'pretty_version' => '5.9.0',
-            'version' => '5.9.0.0',
-            'reference' => '05e99ebf61238a70227b4d9cc02d0030d34f6339',
+            'pretty_version' => '5.10.0',
+            'version' => '5.10.0.0',
+            'reference' => 'eb18727acf6b1f4cc67145a52ab04f9fd4c28d53',
             'type' => 'library',
             'install_path' => __DIR__ . '/../phpoffice/phpspreadsheet',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'predis/predis' => array(
-            'pretty_version' => 'v3.6.1',
-            'version' => '3.6.1.0',
-            'reference' => 'e2db96312ecf57a01a3477bf192d1ebc0ad7e9fb',
+            'pretty_version' => 'v3.7.0',
+            'version' => '3.7.0.0',
+            'reference' => '4d91f3b08a60c3bacc2afbd8dc41724559b7626a',
             'type' => 'library',
             'install_path' => __DIR__ . '/../predis/predis',
             'aliases' => array(),

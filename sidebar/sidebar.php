@@ -7,7 +7,7 @@ if (file_exists($rutaConexion)) {
     require_once $rutaConexion;
 }
 
-// 1. Detectar identificador de sesión del usuario
+
 $identificadorSesion = '';
 
 if (isset($_SESSION['correo'])) {
@@ -79,7 +79,6 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   display: flex;
   flex-direction: column;
   background-color: #2b3d4f; /* Color azul original */
-  color: #d1dbe5;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
 }
@@ -93,7 +92,8 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   align-items: center;
   gap: 12px;
   padding: 18px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid black;
+  background-color: #2b3d4f;
 }
 
 .brand-icon {
@@ -102,14 +102,14 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 
 .brand-info strong {
   display: block;
-  color: #ffffff;
+  color: white;
   font-size: 1.1rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .brand-info small {
-  color: #8fa3b8;
+  color: white;
   font-size: 0.78rem;
 }
 
@@ -127,17 +127,18 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  color: #d1dbe5;
+  color: white;
   text-decoration: none;
   border-radius: 6px;
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 600;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: .3s;
 }
 
 .nav-link:hover, .nav-link.activo {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background-color: #2B458A;
+  color: white;
+  transform: scale(1.09);
 }
 
 .nav-dropdown-btn {
@@ -148,18 +149,19 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   padding: 10px 14px;
   background: transparent;
   border: none;
-  color: #d1dbe5;
-  font-size: 0.92rem;
+  color: white;
+  font-size: 1rem;
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: .3s;
 }
 
 .nav-dropdown-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background-color: #2B458A;
+  color: white;
+  transform: scale(1.09);
 }
 
 .dropdown-title {
@@ -186,7 +188,7 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 
 .sub-link {
   padding: 8px 12px;
-  color: #9cb0c5;
+  color: white;
   text-decoration: none;
   font-size: 0.88rem;
   border-radius: 6px;
@@ -194,8 +196,8 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 }
 
 .sub-link:hover, .sub-link.activo {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: white;
+  background-color: #2B458A;
 }
 
 .nav-dropdown.open .nav-sub-list {
@@ -253,8 +255,8 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 }
 
 .user-name {
-  color: #ffffff;
-  font-size: 0.9rem;
+  color: whitesmoke;
+  font-size: 1rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -263,8 +265,8 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 }
 
 .user-role {
-  color: #8fa3b8;
-  font-size: 0.75rem;
+  color: white;
+  font-size: 0.80rem;
 }
 
 .logout-btn {
@@ -272,7 +274,8 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  background-color: #213140;
+  padding: 10px;
   border-radius: 6px;
   text-decoration: none;
   flex-shrink: 0;
@@ -280,6 +283,7 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 }
 
 .logout-btn:hover {
+  transform: scale(1.3);
   color: #e74c3c;
   background-color: rgba(231, 76, 60, 0.12);
 }
@@ -295,7 +299,7 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
   <div class="sidebar-brand">
     <span class="brand-icon">🏫</span>
     <div class="brand-info">
-      <strong>ChecaBot</strong>
+      <strong>SGA Y ChecaBot</strong>
       <small>Panel de Administrador</small>
     </div>
   </div>
@@ -355,87 +359,129 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 
         </div>
       </div>
-    <?php endif; ?>
+   
+<?php endif; ?>
 
-    <?php if (tienePermiso('administradores', $listaPermisos, $permisosUsuario)): ?>
-      <div class="nav-dropdown <?= $paginaActual === 'administradores' ? 'open' : '' ?>">
-        <button type="button" class="nav-dropdown-btn">
-          <span class="dropdown-title"><span class="nav-icon">👤</span> Administradores</span>
-          <span class="arrow">›</span>
-        </button>
-        <div class="nav-sub-list">
-          <a href="administradores.php" class="sub-link <?= ($paginaActual === 'administradores' && !$mostrandoFormulario) ? 'activo' : '' ?>">
-            Ver administradores
-          </a>
-          <a href="administradores.php?accion=nuevo" class="sub-link <?= ($paginaActual === 'administradores' && $mostrandoFormulario) ? 'activo' : '' ?>">
-            ➕ Registrar / editar
-          </a>
-        </div>
-      </div>
-    <?php endif; ?>
+<?php if (tienePermiso('administradores', $listaPermisos, $permisosUsuario)): ?>
+  <div class="nav-dropdown <?= $paginaActual === 'administradores' ? 'open' : '' ?>">
+    <button type="button" class="nav-dropdown-btn">
+      <span class="dropdown-title">
+        <span class="nav-icon">👤</span> Administradores
+      </span>
+      <span class="arrow">›</span>
+    </button>
 
-    <?php if (tienePermiso('telegram', $listaPermisos, $permisosUsuario)): ?>
-      <a href="telegram_respuestas.php" class="nav-link <?= $paginaActual === 'telegram_respuestas' ? 'activo' : '' ?>">
-        <span class="nav-icon">🤖</span> <span>Respuestas Telegram</span>
+    <div class="nav-sub-list">
+      <a href="administradores.php"
+         class="sub-link <?= ($paginaActual === 'administradores' && !$mostrandoFormulario) ? 'activo' : '' ?>">
+        Ver administradores
       </a>
-    <?php endif; ?>
 
-    <?php if (tienePermiso('importar', $listaPermisos, $permisosUsuario)): ?>
-      <a href="importar_alumnos.php" class="nav-link <?= $paginaActual === 'importar_alumnos' ? 'activo' : '' ?>">
-        <span class="nav-icon">📋</span> <span>Importar alumnos</span>
+      <a href="administradores.php?accion=nuevo"
+         class="sub-link <?= ($paginaActual === 'administradores' && $mostrandoFormulario) ? 'activo' : '' ?>">
+        ➕ Registrar / editar
       </a>
-    <?php endif; ?>
-
-    <?php if (tienePermiso('imagenes', $listaPermisos, $permisosUsuario)): ?>
-      <a href="cargar_imagenes.php" class="nav-link <?= $paginaActual === 'cargar_imagenes' ? 'activo' : '' ?>">
-        <span class="nav-icon">🖼️</span> <span>Cargar imágenes</span>
-      </a>
-    <?php endif; ?>
-          <a href="monitor_cola.php" class="nav-item <?= $paginaActual === 'monitor_cola' ? 'activo' : '' ?>">
-      <span class="nav-icono">📊</span> Monitor Cola
-    </a>    
-
-  </nav>
-
-  <!-- Tarjeta del Usuario + Cerrar Sesión -->
-  <div class="sidebar-user-footer">
-    <div class="user-avatar-wrapper">
-      <div class="user-avatar">👤</div>
-      <span class="status-indicator"></span>
     </div>
-    <div class="user-details">
-      <span class="user-name"><?= htmlspecialchars($nombreUsuario) ?></span>
-      <span class="user-role"><?= htmlspecialchars($rolUsuario) ?></span>
-    </div>
-    <a href="login/php/inicio/cerrar_sesion.php" class="logout-btn" title="Cerrar sesión">
-      <svg class="logout-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-        <polyline points="16 17 21 12 16 7"></polyline>
-        <line x1="21" y1="12" x2="9" y2="12"></line>
-      </svg>
-    </a>
   </div>
+<?php endif; ?>
+
+<?php if (tienePermiso('telegram', $listaPermisos, $permisosUsuario)): ?>
+  <a href="telegram_respuestas.php"
+     class="nav-link <?= $paginaActual === 'telegram_respuestas' ? 'activo' : '' ?>">
+    <span class="nav-icon">🤖</span>
+    <span>Respuestas Telegram</span>
+  </a>
+<?php endif; ?>
+
+<?php if (tienePermiso('importar', $listaPermisos, $permisosUsuario)): ?>
+  <a href="importar_alumnos.php"
+     class="nav-link <?= $paginaActual === 'importar_alumnos' ? 'activo' : '' ?>">
+    <span class="nav-icon">📋</span>
+    <span>Importar alumnos</span>
+  </a>
+<?php endif; ?>
+
+<?php if (tienePermiso('imagenes', $listaPermisos, $permisosUsuario)): ?>
+  <a href="cargar_imagenes.php"
+     class="nav-link <?= $paginaActual === 'cargar_imagenes' ? 'activo' : '' ?>">
+    <span class="nav-icon">🖼️</span>
+    <span>Cargar imágenes</span>
+  </a>
+<?php endif; ?>
+
+<?php if (tienePermiso('configuracion', $listaPermisos, $permisosUsuario)): ?>
+  <a href="configuracion.php"
+     class="nav-link <?= $paginaActual === 'configuracion' ? 'activo' : '' ?>">
+    <span class="nav-icon">⚙️</span>
+    <span>Configuración</span>
+  </a>
+<?php endif; ?>
+
+<?php if (tienePermiso('monitor_cola', $listaPermisos, $permisosUsuario)): ?>
+  <a href="monitor_cola.php"
+     class="nav-link <?= $paginaActual === 'monitor_cola' ? 'activo' : '' ?>">
+    <span class="nav-icon">📬</span>
+    <span>Monitor de Cola</span>
+  </a>
+<?php endif; ?>
+
+</nav>
+
+<!-- Tarjeta del Usuario + Cerrar Sesión -->
+<div class="sidebar-user-footer">
+  <div class="user-avatar-wrapper">
+    <div class="user-avatar">👤</div>
+    <span class="status-indicator"></span>
+  </div>
+
+  <div class="user-details">
+    <span class="user-name">
+      <?= htmlspecialchars($nombreUsuario) ?>
+    </span>
+    <span class="user-role">
+      <?= htmlspecialchars($rolUsuario) ?>
+    </span>
+  </div>
+
+  <a href="login/php/inicio/cerrar_sesion.php"
+     class="logout-btn"
+     title="Cerrar sesión">
+    <svg class="logout-icon"
+         width="20"
+         height="20"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+      <polyline points="16 17 21 12 16 7"></polyline>
+      <line x1="21" y1="12" x2="9" y2="12"></line>
+    </svg>
+  </a>
+</div>
 </aside>
 
-<!-- Script para la animación y cierre automático de otros submenús -->
+<!-- Script para abrir un submenú y cerrar los demás -->
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const dropdowns = document.querySelectorAll('.nav-dropdown');
 
   dropdowns.forEach(dropdown => {
     const btn = dropdown.querySelector('.nav-dropdown-btn');
-    
+
+    if (!btn) return;
+
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      
-      // Cerrar cualquier otro desplegable que esté abierto
+
       dropdowns.forEach(otherDropdown => {
         if (otherDropdown !== dropdown) {
           otherDropdown.classList.remove('open');
         }
       });
 
-      // Alternar el estado del desplegable actual
       dropdown.classList.toggle('open');
     });
   });

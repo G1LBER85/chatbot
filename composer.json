@@ -1,13 +1,11 @@
 {
     "require": {
-<<<<<<< HEAD
-        "phpoffice/phpspreadsheet": "^5.9"
-=======
-        "phpoffice/phpspreadsheet": "^5.9",
+
+        "phpoffice/phpspreadsheet": "^5.10",
         "dompdf/dompdf": "^3.1",
         "endroid/qr-code": "^6.0",
         "phpmailer/phpmailer": "^7.1",
-        "predis/predis": "^3.6"
->>>>>>> 6eeef04a3151d2cde49a3b3230a2c3b563946119
+        "predis/predis": "^3.7"
+
     }
 }
