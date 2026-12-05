@@ -140,10 +140,7 @@ $alumnos = $conn->query("
             max-height: 360px;
             background: #000;
             border-radius: 10px;
-<<<<<<< HEAD
-=======
             transform: scaleX(-1);
->>>>>>> origin
         }
         #canvasCaptura { display: none; }
         .camara-cargando {
@@ -272,8 +269,6 @@ $alumnos = $conn->query("
     </main>
 </div>
 
-<<<<<<< HEAD
-=======
 <!-- ── Modal: vista previa de la foto ── -->
 <div class="modal-foto-overlay" id="modalVista" onclick="cerrarVista()">
     <div class="modal-foto-caja" onclick="event.stopPropagation()" style="max-width:520px;">
@@ -284,7 +279,6 @@ $alumnos = $conn->query("
     </div>
 </div>
 
->>>>>>> origin
 <!-- ── Modal: elegir origen de la foto ── -->
 <div class="modal-foto-overlay" id="modalFoto">
     <div class="modal-foto-caja">
@@ -566,14 +560,10 @@ $alumnos = $conn->query("
         const canvas = document.getElementById('canvasCaptura');
         canvas.width  = videoStream.videoWidth;
         canvas.height = videoStream.videoHeight;
-<<<<<<< HEAD
-        canvas.getContext('2d').drawImage(videoStream, 0, 0);
-=======
         const ctx = canvas.getContext('2d');
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(videoStream, 0, 0);
->>>>>>> origin
 
         canvas.toBlob(function (blob) {
             const archivo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
@@ -625,18 +615,6 @@ $alumnos = $conn->query("
             });
     }
 
-<<<<<<< HEAD
-    /* ================= FILTROS ================= */
-
-    (function () {
-        const filtroGrado  = document.getElementById('filtroGrado');
-        const filtroGrupo  = document.getElementById('filtroGrupo');
-        const filtroFoto   = document.getElementById('filtroFoto');
-        const filtroNombre = document.getElementById('filtroNombre');
-        const filas        = document.querySelectorAll('#tablaAlumnos tbody tr[data-nombre]');
-        const filaSin      = document.getElementById('filaSinResultados');
-
-=======
     /* ================= VISTA PREVIA ================= */
 
     function abrirVista(src, nombre) {
@@ -666,7 +644,6 @@ $alumnos = $conn->query("
         const filas        = document.querySelectorAll('#tablaAlumnos tbody tr[data-nombre]');
         const filaSin      = document.getElementById('filaSinResultados');
 
->>>>>>> origin
         function quitarAcentos(texto) {
             return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         }
