@@ -53,19 +53,29 @@ while (true) {
 function telegramPost($metodo, $data) {
     global $token;
     $url = "https://api.telegram.org/bot{$token}/{$metodo}";
-    $contexto = stream_context_create([
-        "http" => [
-            "header"        => "Content-Type: application/json\r\n",
-            "method"        => "POST",
-            "content"       => json_encode($data, JSON_UNESCAPED_UNICODE),
-            "ignore_errors" => true,
-            "timeout"       => 10
-        ]
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($data, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+        CURLOPT_CONNECTTIMEOUT => 15,
+        CURLOPT_TIMEOUT        => 30,
     ]);
-    $resp = @file_get_contents($url, false, $contexto);
+    $resp  = curl_exec($ch);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    if ($resp === false) {
+        echo "[" . date('H:i:s') . "] Error de conexión ({$metodo}): {$error}\n";
+        return false;
+    }
+
     $json = json_decode($resp, true);
     if (empty($json['ok'])) {
-        echo "[" . date('H:i:s') . "] Error de Telegram ({$metodo}): " . ($json['description'] ?? 'sin respuesta') . "\n";
+        echo "[" . date('H:i:s') . "] Error de Telegram ({$metodo}): " . ($json['description'] ?? $resp) . "\n";
         return false;
     }
     return true;
