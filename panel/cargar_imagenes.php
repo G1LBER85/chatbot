@@ -140,6 +140,7 @@ $alumnos = $conn->query("
             max-height: 360px;
             background: #000;
             border-radius: 10px;
+            transform: scaleX(-1);
         }
         #canvasCaptura { display: none; }
         .camara-cargando {
@@ -266,6 +267,16 @@ $alumnos = $conn->query("
         <?php endif; ?>
 
     </main>
+</div>
+
+<!-- ── Modal: vista previa de la foto ── -->
+<div class="modal-foto-overlay" id="modalVista" onclick="cerrarVista()">
+    <div class="modal-foto-caja" onclick="event.stopPropagation()" style="max-width:520px;">
+        <div class="modal-foto-titulo" id="vistaNombre"></div>
+        <img id="vistaImagen" src="" alt=""
+             style="max-width:100%; max-height:65vh; border-radius:10px; margin:10px 0;">
+        <button class="btn-cancelar-modal" onclick="cerrarVista()">Cerrar</button>
+    </div>
 </div>
 
 <!-- ── Modal: elegir origen de la foto ── -->
@@ -549,7 +560,10 @@ $alumnos = $conn->query("
         const canvas = document.getElementById('canvasCaptura');
         canvas.width  = videoStream.videoWidth;
         canvas.height = videoStream.videoHeight;
-        canvas.getContext('2d').drawImage(videoStream, 0, 0);
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoStream, 0, 0);
 
         canvas.toBlob(function (blob) {
             const archivo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
@@ -600,6 +614,25 @@ $alumnos = $conn->query("
                 alert('No se pudo subir la foto. Intenta de nuevo.');
             });
     }
+
+    /* ================= VISTA PREVIA ================= */
+
+    function abrirVista(src, nombre) {
+        document.getElementById('vistaNombre').textContent = nombre;
+        document.getElementById('vistaImagen').src = src;
+        document.getElementById('modalVista').classList.add('visible');
+    }
+
+    function cerrarVista() {
+        document.getElementById('modalVista').classList.remove('visible');
+    }
+
+    // Un solo "oyente" para todos los círculos de foto de la tabla
+    document.addEventListener('click', function (e) {
+        const img = e.target.closest('img.foto-mini');
+        if (!img) return;
+        abrirVista(img.src, img.closest('tr').cells[1].textContent.trim());
+    });
 
     /* ================= FILTROS ================= */
 
