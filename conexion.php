@@ -4,8 +4,8 @@ date_default_timezone_set('America/Mexico_City');
 
 $conn = new mysqli(
     '127.0.0.1',
-    'root',
-    '',
+    'prepa3matutino',
+    'prepa3',
     'checabot'
 );
 

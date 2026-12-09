@@ -12,6 +12,7 @@
 // que para muchos alumnos marcados.
 // ═══════════════════════════════════════════════════════════════
 
+require_once __DIR__ . '/login/php/inicio/auth.php';
 require '../conexion.php';
 
 $paginaActual = 'credenciales';

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/login/php/inicio/auth.php';
 require_once '../conexion.php';
 
 $paginaActual = 'configuracion';
