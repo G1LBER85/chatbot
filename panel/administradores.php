@@ -12,6 +12,21 @@ $accion = $_GET['accion'] ?? '';
 $mensaje = '';
 $tipo_mensaje = '';
 
+// Claves de módulos principales (sin 'configuracion', que va aparte a la derecha)
+$modulosPrincipales = [
+    'dashboard'         => '🏠 Dashboard',
+    'credencializacion' => '🪪 Credencialización',
+    'alumnos'           => '🎓 Alumnos',
+    'tablas'            => '📊 Tablas',
+    'administradores'   => '👤 Administradores',
+    'telegram'          => '🤖 Telegram',
+    'importar'          => '📋 Importar Alumnos',
+    'imagenes'          => '🖼️ Cargar Imágenes',
+    'cola'              => '📬 Monitor de Cola',
+];
+$clavesPrincipales = array_keys($modulosPrincipales);
+$clavesPermitidas  = array_merge($clavesPrincipales, ['configuracion']);
+
 // [CARGAR DATOS PARA EDITAR]
 $adminEdit = null;
 if ($accion === 'editar' && isset($_GET['id'])) {
@@ -23,23 +38,75 @@ if ($accion === 'editar' && isset($_GET['id'])) {
     $stmtEdit->close();
 }
 
+/**
+ * Verifica la contraseña contra la clave 'clave_configuracion' guardada en la tabla `configuracion`
+ */
+function verificarClaveConfiguracion(mysqli $conn, string $claveIngresada): bool {
+    if ($claveIngresada === '') {
+        return false;
+    }
+
+    $stmt = $conn->prepare("SELECT valor FROM configuracion WHERE clave = 'clave_configuracion' LIMIT 1");
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    $valorGuardado = (string)($row['valor'] ?? '');
+    if ($valorGuardado === '') {
+        return false;
+    }
+
+    if (preg_match('/^\$(2y|2a|2b|argon2)/', $valorGuardado)) {
+        return password_verify($claveIngresada, $valorGuardado);
+    }
+
+    return hash_equals($valorGuardado, $claveIngresada);
+}
+
 // [PROCESAR FORMULARIO: AGREGAR O EDITAR]
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nombre = trim($_POST['nombre'] ?? '');
-    $correo = trim($_POST['correo'] ?? '');
-    $usuario = trim($_POST['usuario'] ?? '');
-    $contrasena = trim($_POST['contrasena'] ?? '');
-    
-    // Asignación de permisos (garantizando 'dashboard')
-    if (isset($_POST['permiso_todo']) && $_POST['permiso_todo'] === 'todo') {
-        $permisos = 'todo';
-    } else {
-        $listaPermisos = isset($_POST['permisos']) ? $_POST['permisos'] : [];
-        if (!in_array('dashboard', $listaPermisos, true)) {
-            $listaPermisos[] = 'dashboard';
-        }
-        $permisos = implode(',', array_unique($listaPermisos));
+    $nombre      = trim($_POST['nombre'] ?? '');
+    $correo      = trim($_POST['correo'] ?? '');
+    $usuario     = trim($_POST['usuario'] ?? '');
+    $contrasena  = trim($_POST['contrasena'] ?? '');
+    $claveConfig = trim($_POST['clave_configuracion'] ?? '');
+
+    $marcados = isset($_POST['permisos']) && is_array($_POST['permisos']) ? $_POST['permisos'] : [];
+    $marcados = array_values(array_intersect($marcados, $clavesPermitidas));
+
+    if (!in_array('dashboard', $marcados, true)) {
+        array_unshift($marcados, 'dashboard');
     }
+
+    $principalesMarcados = array_values(array_intersect($marcados, $clavesPrincipales));
+    $seleccionoTodosPrincipales = (count($principalesMarcados) === count($clavesPrincipales));
+    $quiereTodo = (isset($_POST['permiso_todo']) && $_POST['permiso_todo'] === 'todo') || $seleccionoTodosPrincipales;
+
+    $quiereConfig = in_array('configuracion', $marcados, true);
+    $autorizoConfig = true;
+
+    if ($quiereConfig) {
+        if (!verificarClaveConfiguracion($conn, $claveConfig)) {
+            $autorizoConfig = false;
+            $quiereConfig = false;
+        }
+    }
+
+    $listaFinal = [];
+    if ($quiereTodo) {
+        $listaFinal[] = 'todo';
+    } else {
+        $listaFinal = array_unique($principalesMarcados);
+    }
+
+    if ($quiereConfig) {
+        $listaFinal[] = 'configuracion';
+    }
+
+    $permisos = implode(',', $listaFinal);
 
     if (isset($_POST['guardar_edicion']) && isset($_POST['id_admin'])) {
         // ACTUALIZAR REGISTRO
@@ -55,7 +122,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($stmt->execute()) {
-            header("Location: administradores.php?editado=1");
+            if (!$autorizoConfig) {
+                header("Location: administradores.php?accion=editar&id={$idAdmin}&clave_error=1");
+            } else {
+                header("Location: administradores.php?editado=1");
+            }
             exit;
         } else {
             $mensaje = "❌ Error al actualizar el administrador: " . $stmt->error;
@@ -82,7 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bind_param("sssss", $nombre, $correo, $usuario, $passHash, $permisos);
 
                 if ($stmt->execute()) {
-                    header("Location: administradores.php?agregado=1");
+                    $redir = $autorizoConfig ? "administradores.php?agregado=1" : "administradores.php?agregado=1&clave_error=1";
+                    header("Location: {$redir}");
                     exit;
                 } else {
                     $mensaje = "❌ Error al agregar administrador: " . $stmt->error;
@@ -113,6 +185,10 @@ if (isset($_GET['eliminar'])) {
 if (isset($_GET['agregado'])) { $mensaje = "✅ Administrador agregado correctamente"; $tipo_mensaje = "success"; }
 if (isset($_GET['editado'])) { $mensaje = "✅ Administrador actualizado correctamente"; $tipo_mensaje = "success"; }
 if (isset($_GET['eliminado'])) { $mensaje = "✅ Administrador eliminado correctamente"; $tipo_mensaje = "success"; }
+if (isset($_GET['clave_error'])) {
+    $mensaje = "⚠️ Se guardaron los permisos principales, pero NO se asignó 'configuracion' porque la contraseña de confirmación fue incorrecta.";
+    $tipo_mensaje = "warning";
+}
 
 // Obtener administradores
 $administradores = null;
@@ -124,9 +200,10 @@ $mostrandoFormulario = ($accion === 'nuevo' || $accion === 'editar');
 
 $permisosActuales = [];
 if ($adminEdit && !empty($adminEdit['permisos'])) {
-    $permisosActuales = explode(',', $adminEdit['permisos']);
+    $permisosActuales = array_map('trim', explode(',', $adminEdit['permisos']));
 }
 $esAccesoTotal = ($adminEdit && ($adminEdit['permisos'] === 'todo' || in_array('todo', $permisosActuales, true)));
+$tieneConfiguracion = ($adminEdit && in_array('configuracion', $permisosActuales, true));
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -136,6 +213,39 @@ $esAccesoTotal = ($adminEdit && ($adminEdit['permisos'] === 'todo' || in_array('
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Administradores — Panel ChecaBot</title>
   <link rel="stylesheet" href="css/panel.css">
+  <style>
+    .permisos-layout {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .permisos-principales {
+      flex: 1 1 420px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      align-content: start;
+    }
+    .permiso-config-lado {
+      flex: 0 0 260px;
+      border-left: 2px dashed #cbd5e1;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+    @media (max-width: 768px) {
+      .permiso-config-lado {
+        flex: 1 1 100%;
+        border-left: none;
+        border-top: 2px dashed #cbd5e1;
+        padding-left: 0;
+        padding-top: 14px;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -222,38 +332,64 @@ $esAccesoTotal = ($adminEdit && ($adminEdit['permisos'] === 'todo' || in_array('
               </label>
               <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 5px 0;">
 
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
-                <?php 
-                  $modulos = [
-                    'dashboard' => '🏠 Dashboard',
-                    'alumnos' => '🎓 Alumnos',
-                    'tablas' => '📊 Tablas',
-                    'administradores' => '👤 Administradores',
-                    'telegram' => '🤖 Telegram',
-                    'importar' => '📋 Importar Alumnos',
-                    'imagenes' => '🖼️ Cargar Imágenes'
-                  ];
-                  foreach ($modulos as $key => $label):
-                    $esDashboard = ($key === 'dashboard');
-                    $checked = ($esDashboard || $esAccesoTotal || in_array($key, $permisosActuales, true)) ? 'checked' : '';
-                    $disabled = $esDashboard ? 'disabled' : '';
-                ?>
-                  <label style="<?= $esDashboard ? 'opacity: 0.85; font-weight: 600;' : '' ?>">
-                    <input 
-                      type="checkbox" 
-                      name="permisos[]" 
-                      value="<?= $key ?>" 
-                      class="perm-item" 
-                      <?= $checked ?> 
-                      <?= $disabled ?>
-                    > 
-                    <?= $label ?> <?= $esDashboard ? '<small style="color:#0d9488;">(Obligatorio)</small>' : '' ?>
-                  </label>
+              <div class="permisos-layout">
+                <div class="permisos-principales">
+                  <?php 
+                    foreach ($modulosPrincipales as $key => $label):
+                      $esDashboard = ($key === 'dashboard');
+                      $checked = ($esDashboard || $esAccesoTotal || in_array($key, $permisosActuales, true)) ? 'checked' : '';
+                      $disabled = $esDashboard ? 'disabled' : '';
+                  ?>
+                    <label style="<?= $esDashboard ? 'opacity: 0.85; font-weight: 600;' : '' ?>">
+                      <input 
+                        type="checkbox" 
+                        name="permisos[]" 
+                        value="<?= $key ?>" 
+                        class="perm-item" 
+                        <?= $checked ?> 
+                        <?= $disabled ?>
+                        onchange="sincronizarTodo()"
+                      > 
+                      <?= $label ?> <?= $esDashboard ? '<small style="color:#0d9488;">(Obligatorio)</small>' : '' ?>
+                    </label>
 
-                  <?php if ($esDashboard): ?>
-                    <input type="hidden" name="permisos[]" value="dashboard">
-                  <?php endif; ?>
-                <?php endforeach; ?>
+                    <?php if ($esDashboard): ?>
+                      <input type="hidden" name="permisos[]" value="dashboard">
+                    <?php endif; ?>
+                  <?php endforeach; ?>
+                </div>
+
+                <!-- CONFIGURACIÓN A UN LADO CON CONTRASEÑA DE AUTORIZACIÓN -->
+                <div class="permiso-config-lado">
+                  <label style="font-weight: 700; color: #1e293b; cursor: pointer;">
+                    <input
+                      type="checkbox"
+                      name="permisos[]"
+                      value="configuracion"
+                      id="perm_configuracion"
+                      <?= $tieneConfiguracion ? 'checked' : '' ?>
+                      onchange="toggleClaveConfig()"
+                    >
+                    ⚙️ Configuración
+                  </label>
+                  <small style="color:#64748b; line-height:1.35;">
+                    Permiso independiente. Requiere contraseña para agregarse.
+                  </small>
+
+                  <div id="cajaClaveConfig" style="display: <?= $tieneConfiguracion ? 'block' : 'none' ?>;">
+                    <label for="clave_configuracion" style="font-size:12px; color:#334155; display:block; margin-bottom:4px;">
+                      Contraseña para Configuración *
+                    </label>
+                    <input
+                      type="password"
+                      name="clave_configuracion"
+                      id="clave_configuracion"
+                      placeholder="Contraseña de configuración"
+                      autocomplete="off"
+                      style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;"
+                    >
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -268,6 +404,27 @@ $esAccesoTotal = ($adminEdit && ($adminEdit['permisos'] === 'todo' || in_array('
       </div>
 
       <script>
+        function sincronizarTodo() {
+          const items = Array.from(document.querySelectorAll('.perm-item'));
+          const cbTodo = document.getElementById('perm_todo');
+          if (cbTodo && items.length > 0) {
+            cbTodo.checked = items.every(cb => cb.checked);
+          }
+        }
+
+        function toggleClaveConfig() {
+          const cbConfig = document.getElementById('perm_configuracion');
+          const caja = document.getElementById('cajaClaveConfig');
+          const inputClave = document.getElementById('clave_configuracion');
+          const activo = Boolean(cbConfig && cbConfig.checked);
+
+          caja.style.display = activo ? 'block' : 'none';
+          if (inputClave) {
+            inputClave.required = activo;
+            if (!activo) inputClave.value = '';
+          }
+        }
+
         function marcarTodos(source) {
           const checkboxes = document.querySelectorAll('.perm-item:not([disabled])');
           checkboxes.forEach(cb => cb.checked = source.checked);
@@ -277,6 +434,11 @@ $esAccesoTotal = ($adminEdit && ($adminEdit['permisos'] === 'todo' || in_array('
           const input = document.getElementById('inputContrasena');
           input.type = (input.type === 'password') ? 'text' : 'password';
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+          sincronizarTodo();
+          toggleClaveConfig();
+        });
       </script>
     <?php endif; ?>
 
