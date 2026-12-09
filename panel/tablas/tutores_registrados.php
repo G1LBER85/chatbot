@@ -62,6 +62,7 @@ $tutoresRegistrados = $conn->query("
           <div style="display:flex; gap:8px;">
             <!-- Editar reutiliza el mismo formulario de alumnos.php -->
             <a href="alumnos.php?accion=editar&id=<?= $fila['id'] ?>" class="btn btn-primary btn-small" title="Editar alumno">✏️</a>
+
           </div>
         </td>
       </tr>
