@@ -358,7 +358,7 @@ function obtenerTextoRegistro() {
          . "Ejemplo:\n"
          . "`/start JPXM900115HDFXXX00`\n\n"
          . "⚠️ Usa el CURP del alumno (18 caracteres)\n"
-         . "📞 Solicítalo a la escuela si no lo tienes.";
+         . "📞 Solicítalo en la pagina https://www.gob.mx/curp/ .";
 }
 
 function textoCandadoTutor() {
