@@ -140,7 +140,6 @@ $alumnos = $conn->query("
             max-height: 360px;
             background: #000;
             border-radius: 10px;
-            transform: scaleX(-1);
         }
         #canvasCaptura { display: none; }
         .camara-cargando {
@@ -560,10 +559,7 @@ $alumnos = $conn->query("
         const canvas = document.getElementById('canvasCaptura');
         canvas.width  = videoStream.videoWidth;
         canvas.height = videoStream.videoHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(videoStream, 0, 0);
+        canvas.getContext('2d').drawImage(videoStream, 0, 0);
 
         canvas.toBlob(function (blob) {
             const archivo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
