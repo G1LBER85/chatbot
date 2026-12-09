@@ -602,8 +602,12 @@ $alumnos = $conn->query("
                 setTimeout(function () { caja.style.display = 'none'; }, 4000);
 
                 if (res.foto) {
-                    document.getElementById('foto-' + id).innerHTML =
-                        '<img class="foto-mini" src="' + res.foto + '" alt="">';
+                    const celda = document.getElementById('foto-' + id);
+                    celda.innerHTML = '<img class="foto-mini" src="' + res.foto + '" alt="">';
+
+                    // La fila ahora sí tiene foto: actualizar el dato y volver a aplicar los filtros
+                    celda.closest('tr').dataset.foto = 'si';
+                    document.getElementById('filtroFoto').dispatchEvent(new Event('change'));
                 }
             })
             .catch(function () {
