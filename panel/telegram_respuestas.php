@@ -7,7 +7,7 @@ require_once __DIR__ . '/../telegram/redis.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
-
+//doble slack
 $paginaActual = 'telegram_respuestas';$seccion = $_GET['seccion'] ?? 'respuestas'; // respuestas o masivos$directorio_imagenes = __DIR__ . '/../imagenes_telegram/';
 
 // Mensaje que viene de la redirección después de un POST
