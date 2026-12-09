@@ -109,7 +109,7 @@ function construirHtmlCredencialFrente(array $alumno, ?string $logoDataUri): str
     // genera automáticamente la fila intermedia entre table y
     // table-cell.
     return <<<HTML
-    <div class="credencial">
+    <div class="credencial" style="margin-left: 2cm; margin-right: -2.3cm;">
         {$encabezadoHtml}
         <div class="cuerpo">
             <div class="fila-tabla">
