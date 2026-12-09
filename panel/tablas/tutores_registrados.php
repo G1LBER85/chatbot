@@ -2,8 +2,8 @@
 // [CONSULTA: TUTORES REGISTRADOS] ──────────────────────────────
 // Alumnos cuyo tutor ya hizo /start en Telegram (tutor_chat_id
 // tiene valor). Se usa SELECT * porque además de mostrar el nombre
-// y el chat_id, necesitamos "id" y "grado" para: (1) armar los
-// enlaces de Editar/Eliminar y (2) ordenar por grado descendente.
+// y el chat_id, necesitamos "id" y "grado" para: (1) armar el
+// enlace de Editar y (2) ordenar por grado ascendente.
 $tutoresRegistrados = $conn->query("
     SELECT * FROM alumnos
     WHERE tutor_chat_id IS NOT NULL
@@ -62,17 +62,6 @@ $tutoresRegistrados = $conn->query("
           <div style="display:flex; gap:8px;">
             <!-- Editar reutiliza el mismo formulario de alumnos.php -->
             <a href="alumnos.php?accion=editar&id=<?= $fila['id'] ?>" class="btn btn-primary btn-small" title="Editar alumno">✏️</a>
-            <!-- Eliminar con modal de SweetAlert2 -->
-            <button type="button" class="btn btn-danger btn-small" title="Eliminar alumno" onclick="Swal.fire({
-              title: '¿Eliminar a <?= htmlspecialchars(addslashes($fila['nombre'])) ?>?',
-              text: 'Esta acción es irreversible y eliminará tanto los datos del alumno como su historial de asistencia.',
-              icon: 'warning',
-              showCancelButton: true,
-              confirmButtonColor: '#d33',
-              cancelButtonColor: '#3085d6',
-              confirmButtonText: 'Aceptar',
-              cancelButtonText: 'Cancelar'
-            }).then((r) => { if (r.isConfirmed) window.location.href = 'tablas.php?vista=tutores_registrados&eliminar_alumno=<?= $fila['id'] ?>'; })">🗑️</button>
           </div>
         </td>
       </tr>
