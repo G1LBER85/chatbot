@@ -56,7 +56,7 @@ function logoChiapasDataUri(): ?string
  * comparten el frente y el reverso, para no repetir el HTML dos
  * veces. Incluye la franja roja debajo, que también es compartida.
  */
-function construirEncabezado(?string $logoDataUri): string
+function construirEncabezado(?string $logoDataUri, bool $esFrente = false): string
 {
     $escuela = htmlspecialchars(NOMBRE_ESCUELA);
     $turno = htmlspecialchars(TURNO_ESCUELA);
@@ -70,15 +70,20 @@ function construirEncabezado(?string $logoDataUri): string
         ? '<img src="' . $chiapasUri . '" class="logo-chiapas">'
         : '';
 
+    // Frente: Chiapas a la izquierda y la derecha vacía.
+    // Reverso: escuela a la izquierda y Chiapas a la derecha.
+    $celdaIzquierda = $esFrente ? $logoChiapasHtml : $logoHtml;
+    $celdaDerecha   = $esFrente ? '' : $logoChiapasHtml;
+
     return <<<HTML
     <div class="encabezado">
         <div class="fila-tabla">
-            <div class="celda-logo">{$logoHtml}</div>
+            <div class="celda-logo">{$celdaIzquierda}</div>
             <div class="celda-nombre-escuela">
                 <div class="nombre-institucion">{$escuela}</div>
                 <div class="turno-institucion">{$turno}</div>
             </div>
-            <div class="celda-logo-derecha">{$logoChiapasHtml}</div>
+            <div class="celda-logo-derecha">{$celdaDerecha}</div>
         </div>
     </div>
     <div class="franja-rosa"></div>
@@ -100,7 +105,11 @@ function construirHtmlCredencialFrente(array $alumno, ?string $logoDataUri): str
         ? '<img src="' . $fotoDataUri . '" class="foto-alumno">'
         : '<div class="foto-alumno foto-vacia">Sin foto</div>';
 
-    $encabezadoHtml = construirEncabezado($logoDataUri);
+    $encabezadoHtml = construirEncabezado($logoDataUri, true);
+
+    $logoDatosHtml = $logoDataUri
+        ? '<img src="' . $logoDataUri . '" class="logo-datos">'
+        : '';
 
     // NOTA: se usa display:table/table-cell en vez de flexbox para
     // acomodar las columnas. Dompdf tiene soporte muy parcial e
@@ -111,6 +120,7 @@ function construirHtmlCredencialFrente(array $alumno, ?string $logoDataUri): str
     return <<<HTML
     <div class="credencial" style="margin-left: 2cm; margin-right: -2.3cm;">
         {$encabezadoHtml}
+        {$logoDatosHtml}
         <div class="cuerpo">
             <div class="fila-tabla">
                 <div class="celda-foto">{$fotoHtml}</div>
