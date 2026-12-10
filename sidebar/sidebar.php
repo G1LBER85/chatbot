@@ -318,6 +318,14 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
       </a>
     <?php endif; ?>
 
+    <?php if (tienePermiso('plantel', $listaPermisos, $permisosUsuario)): ?>
+  <a href="plantel.php"
+     class="nav-link <?= $paginaActual === 'plantel' ? 'activo' : '' ?>">
+    <span class="nav-icon">🏫</span>
+    <span>Alumnos en plantel</span>
+  </a>
+<?php endif; ?>
+
     <?php if (tienePermiso('alumnos', $listaPermisos, $permisosUsuario)): ?>
       <div class="nav-dropdown <?= $paginaActual === 'alumnos' ? 'open' : '' ?>">
         <button type="button" class="nav-dropdown-btn">
@@ -359,6 +367,7 @@ $mostrandoFormulario = $mostrandoFormulario ?? false;
 
         </div>
       </div>
+      
    
 <?php endif; ?>
 
