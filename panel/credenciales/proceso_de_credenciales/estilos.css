@@ -30,6 +30,7 @@
     border: 1px solid #d0d7de;
     border-radius: 3mm;
     overflow: hidden;
+    position: relative;
 }
 
 /* [ENCABEZADO] — display:table en vez de flex, más confiable en
@@ -113,44 +114,54 @@
 
 .celda-datos {
     padding-left: 1mm;
+    margin-top: -0.6mm;
 }
 
 .celda-foto {
-    width: 34mm;
-    padding: 2mm 0 2mm 2mm;
+    width: 25mm;
+    padding: 2mm 0 2mm 1mm;
 }
 
 .foto-alumno,
 .foto-vacia {
-    width: 30mm;
-    height: 30mm;
+    width: 25mm;
+    height: 31mm;
     object-fit: cover;
     border: 1px solid blue;
     border-radius: 2mm;
 }
 
 .dato-nombre {
-    font-size: 8.5px;
+    font-size: 9px;
     font-weight: bold;
     color: #048A81;
-    margin-top: -0.74mm;
+    margin-top: -0.80mm;
 }
 
 .dato-grado {
-    font-size: 8.5px;
+    font-size: 9px;
     color: #048A81;
     font-weight: bold;
-    margin-top: -0.74mm;
+    margin-top: -0.80mm;
+}
+
+/* Logo de la escuela en el espacio libre de los datos (solo frente).
+   Está fuera del flujo: no mueve ni deforma los datos. */
+.logo-datos {
+    position: absolute;
+    top: 17mm;
+    right: -1mm;
+    height: 30mm;
 }
 
 .dato-curp {
     /* Se oscureció a propósito (antes un gris-azul muy claro casi
        ilegible impreso) y se le subió peso/tamaño. */
-    font-size: 8.5px;
+    font-size: 9px;
     font-weight: 600;
     color: #048A81;
     font-family: monospace;
-    margin-top: -0.74mm;
+    margin-top: -0.80mm;
 }
 
 /* [REVERSO] — QR grande centrado. */
@@ -177,7 +188,7 @@
    queda bien igual. */
 .pie {
     background: #f3f6f9;
-    color: #7b8794;
+    color: black;
     font-size: 5.8pt;
     text-align: center;
     padding: 1mm;
@@ -186,9 +197,9 @@
 
 .leyenda-uso-unico {
     display: block;
-    font-size: 5.3pt;
+    font-size: 5.5pt;
     font-weight: 600;
-    color: #9aa5b1;
+    color: black;
 }
 
 /* [CUADRÍCULA DE LA HOJA] — solo la usa el lote, para acomodar
