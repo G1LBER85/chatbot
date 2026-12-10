@@ -11,7 +11,7 @@
 // solo arma la pantalla y apunta hacia allá. Sirve igual para uno
 // que para muchos alumnos marcados.
 // ═══════════════════════════════════════════════════════════════
-
+require_once __DIR__ . '/login/php/inicio/auth.php';
 require '../conexion.php';
 
 $paginaActual = 'credenciales';
