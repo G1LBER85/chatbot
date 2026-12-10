@@ -47,13 +47,16 @@ function generarPdfDeGrupo(array $alumnosDelArchivo, ?string $logoDataUri): stri
             . '</div>';
     }
 
-    $html = '<html><head><style>' . cssDeLaCredencial() . '</style></head><body>'
+    $html = '<!DOCTYPE html><html><head>'
+        . '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">'
+        . '<meta charset="UTF-8">'
+        . '<style>' . cssDeLaCredencial() . '</style></head><body>'
         . $paginasHtml . '</body></html>';
 
     $options = new Options();
     $options->set('isRemoteEnabled', false);
     $dompdf = new Dompdf($options);
-    $dompdf->loadHtml($html);
+    $dompdf->loadHtml($html, 'UTF-8');
     $dompdf->setPaper('letter', 'portrait');
     $dompdf->render();
 
